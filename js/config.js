@@ -21,7 +21,7 @@
    ===================================================================== */
 
 const CONFIG_SYNC = {
-  url: '',
-  cleAnon: '',
+  url: 'https://rnghabpmpfjeddrngmyv.supabase.co/rest/v1/',
+  cleAnon: 'sb_publishable_jNBqtYdWYJrKbGNVbV16tg_eggraAI-',
   google: false
 };
