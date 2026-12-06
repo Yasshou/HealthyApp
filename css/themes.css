@@ -1,0 +1,109 @@
+/* =====================================================================
+   THÈME iOS — couleurs, police, arrondis de toute l'app
+   ---------------------------------------------------------------------
+   Inspiré des règles de design d'Apple (Human Interface Guidelines) :
+   - clair : fond gris iOS #F2F2F7, cartes et listes blanches ;
+   - sombre : vrai noir #000000 (écrans OLED), cartes #1C1C1E ;
+   - UNE seule couleur d'accent, à choisir dans Profil → Apparence.
+
+   js/app.js pose sur <html> :
+     data-style = boxe | framboise | energie | orange | jaune | pop  (l'accent)
+     data-mode  = clair | sombre   (« Auto » suit le réglage de l'iPhone)
+     class="dark" en mode sombre (utilisée par Framework7).
+
+   Variables principales :
+     --fond / --carte / --champ : fond de page / cartes et listes / champs de saisie
+     --texte / --texte-doux     : texte principal / secondaire (gris iOS)
+     --bord                     : séparateurs fins
+     --accent                   : la couleur du thème (boutons, jauges, onglet actif)
+     --accent-fort              : accent lisible en texte sur fond clair
+     --accent-doux              : fond très léger teinté d'accent
+     --sur-accent               : texte posé sur l'accent
+     --fatigue-1 … 4            : carte de fatigue (nuances de l'accent)
+     --c-p / --c-l / --c-g      : protéines / lipides / glucides (identiques partout)
+   ===================================================================== */
+
+/* Inter : police de secours sur Android et PC (licence SIL OFL, incluse pour le hors-ligne).
+   Sur iPhone / Mac, c'est la police du système (SF Pro) qui est utilisée : elle n'est PAS
+   incluse dans le projet (sa licence ne le permet pas). */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../fonts/inter.woff2") format("woff2"); }
+
+:root {
+  --police: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+  /* Chiffres : SF Pro Rounded si disponible */
+  --police-chiffres: ui-rounded, "SF Pro Rounded", var(--police);
+  --police-titre: var(--police);
+  --casse-titre: none; --espace-titre: 0; --poids-titre: 700;
+
+  /* Arrondis iOS : listes 10-12 pt, cartes 16-20 pt */
+  --rayon: 18px; --r-s: 10px; --r-pill: 999px; --rayon-btn: 12px; --bout: round;
+  --ombre: none;
+  --marge: 16px;
+
+  /* Accent par défaut : rouge « Salle de boxe » */
+  --accent: #E63946; --accent-fort: #D0293A; --sur-accent: #FFFFFF;
+
+  /* Mode clair (couleurs système iOS) */
+  --fond: #F2F2F7; --carte: #FFFFFF; --champ: #EEEEF0; --texte: #000000; --texte-doux: #8A8A8E; --bord: #C6C6C8;
+  --c-p: #007AFF; --c-l: #F5B800; --c-g: #30B0C7;
+  --orange: #FF9500; --danger: #FF3B30;
+  --gris-repos: #E5E5EA; --silhouette: #F2F2F7;
+  color-scheme: light;
+}
+
+/* Mode sombre : vrai noir */
+[data-mode="sombre"] {
+  --fond: #000000; --carte: #1C1C1E; --champ: #2C2C2E; --texte: #FFFFFF; --texte-doux: #8D8D93; --bord: #38383A;
+  --c-p: #0A84FF; --c-l: #FFD60A; --c-g: #40C8E0;
+  --orange: #FF9F0A; --danger: #FF453A;
+  --gris-repos: #3A3A3C; --silhouette: #2C2C2E;
+  color-scheme: dark;
+}
+/* Avant le démarrage du JavaScript : suit le téléphone */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) {
+    --fond: #000000; --carte: #1C1C1E; --champ: #2C2C2E; --texte: #FFFFFF; --texte-doux: #8D8D93; --bord: #38383A;
+    --c-p: #0A84FF; --c-l: #FFD60A; --c-g: #40C8E0; --orange: #FF9F0A; --danger: #FF453A;
+    --gris-repos: #3A3A3C; --silhouette: #2C2C2E; color-scheme: dark;
+  }
+}
+
+/* ---------- Les couleurs d'accent ---------- */
+[data-style="framboise"] { --accent: #FA2D48; --accent-fort: #E0213B; }
+[data-style="energie"]   { --accent: #2F5BFF; --accent-fort: #2449E0; }
+[data-style="orange"]    { --accent: #FF5A1F; --accent-fort: #E04810; }
+[data-style="jaune"]     { --accent: #FFD400; --accent-fort: #8F7300; --sur-accent: #000000; }
+[data-style="pop"]       { --accent: #00B8A9; --accent-fort: #008A7E; }
+/* En sombre, l'accent sert aussi de texte : un peu plus lumineux */
+[data-mode="sombre"][data-style="boxe"], [data-mode="sombre"]:not([data-style]) { --accent: #FF4655; --accent-fort: #FF5C69; }
+[data-mode="sombre"][data-style="framboise"] { --accent-fort: #FF4D64; }
+[data-mode="sombre"][data-style="energie"]   { --accent: #4F74FF; --accent-fort: #7C97FF; }
+[data-mode="sombre"][data-style="orange"]    { --accent-fort: #FF7A45; }
+[data-mode="sombre"][data-style="jaune"]     { --accent-fort: #FFD400; }
+[data-mode="sombre"][data-style="pop"]       { --accent-fort: #2ED3C4; }
+
+/* ---------- Couleurs calculées à partir de l'accent ---------- */
+:root, [data-mode], [data-style] {
+  --accent-doux: color-mix(in srgb, var(--accent) 14%, var(--carte));
+  --danger-doux: color-mix(in srgb, var(--danger) 14%, var(--carte));
+  --ok: var(--accent); --encours: var(--accent); --bleu: var(--accent);
+  /* Carte « Séance du jour » et son bouton */
+  --seance-fond: var(--carte); --seance-texte: var(--texte); --cta: var(--accent); --cta-texte: var(--sur-accent);
+  /* Schéma du corps et fatigue : nuances de l'accent */
+  --muscle-base: var(--gris-repos);
+  --muscle-principal: var(--accent);
+  --muscle-secondaire: color-mix(in srgb, var(--accent) 40%, var(--gris-repos));
+  --vol-bas: color-mix(in srgb, var(--accent) 35%, var(--gris-repos));
+  --fatigue-1: var(--gris-repos);
+  --fatigue-2: color-mix(in srgb, var(--accent) 35%, var(--gris-repos));
+  --fatigue-3: color-mix(in srgb, var(--accent) 68%, var(--gris-repos));
+  --fatigue-4: var(--accent);
+
+  /* Réglages de Framework7 (composants iOS) */
+  --f7-font-family: var(--police);
+  --f7-page-bg-color: var(--fond);
+  --f7-theme-color: var(--accent);
+  --f7-list-inset-border-radius: 12px;
+  --f7-block-strong-bg-color: var(--carte);
+  --f7-list-bg-color: var(--carte);
+}

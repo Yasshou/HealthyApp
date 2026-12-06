@@ -1,0 +1,33 @@
+{
+  "name": "mon-plan-repas",
+  "version": "3.5.0",
+  "private": true,
+  "description": "Mon Plan Repas — app iOS (Capacitor) construite à partir de la même app web",
+  "type": "module",
+  "scripts": {
+    "web": "node scripts/copier-web.mjs",
+    "ios:creer": "npm run web && npx cap add ios --packagemanager Cocoapods && node scripts/preparer-ios.mjs",
+    "ios:preparer": "node scripts/preparer-ios.mjs",
+    "ios:widget": "node scripts/preparer-ios.mjs --widget",
+    "ios": "npm run web && npx cap sync ios && npx cap open ios",
+    "icones": "npx @capacitor/assets generate --ios --iconBackgroundColor \"#1C1C22\" --iconBackgroundColorDark \"#1C1C22\" --splashBackgroundColor \"#1C1C22\" --splashBackgroundColorDark \"#1C1C22\""
+  },
+  "dependencies": {
+    "@capacitor-mlkit/barcode-scanning": "^8.2.2",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/camera": "^9.0.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

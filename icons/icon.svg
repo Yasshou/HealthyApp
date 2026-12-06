@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Icône Mon Plan Repas (style « Salle de boxe ») : jauge de calories + haltère -->
+  <rect width="1024" height="1024" rx="224" fill="#1C1C22"/>
+  <path d="M278.7 745.3A330 330 0 1 1 745.3 745.3" fill="none" stroke="#34343E" stroke-width="92" stroke-linecap="round"/>
+  <path d="M278.7 745.3A330 330 0 1 1 816.9 385.7" fill="none" stroke="#E63946" stroke-width="92" stroke-linecap="round"/>
+  <g fill="#FFFFFF">
+    <rect x="372" y="492" width="280" height="40" rx="20"/>
+    <rect x="300" y="412" width="56" height="200" rx="18"/>
+    <rect x="352" y="437" width="40" height="150" rx="14"/>
+    <rect x="668" y="412" width="56" height="200" rx="18"/>
+    <rect x="632" y="437" width="40" height="150" rx="14"/>
+  </g>
+</svg>

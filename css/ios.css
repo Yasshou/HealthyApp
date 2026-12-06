@@ -1,0 +1,784 @@
+/* =====================================================================
+   HABILLAGE iOS (v3) — chargé après styles.css
+   ---------------------------------------------------------------------
+   Échelle de texte d'Apple (1 rem = 17 pt sur iPhone, suit la taille de
+   texte choisie dans Réglages → Luminosité et affichage) :
+     grand titre 34 · titre 1 28 · titre 2 22 · titre 3 20 · texte 17 ·
+     sous-titre 15 · légende 13 / 12.
+   Marges 16 pt, zones tactiles ≥ 44 pt, coins 10-12 (listes) / 18 (cartes).
+   ===================================================================== */
+
+/* ---------- Texte : police système + Dynamic Type ---------- */
+html { font-size: 106.25%; /* 17 px : taille du texte iOS */ }
+@supports (font: -apple-system-body) {
+  /* Sur iPhone : suit la taille de texte choisie dans les réglages */
+  html { font: -apple-system-body; }
+}
+body {
+  font-family: var(--police); font-size: 1rem; line-height: 1.35;
+  padding: 0; background: var(--fond); color: var(--texte);
+  -webkit-font-smoothing: antialiased; letter-spacing: -.01em;
+}
+.ios { --f7-font-size: 1rem; --f7-navbar-large-title-font-size: 2rem; --f7-navbar-large-title-font-weight: 700; }
+h1, h2, h3, .section-bouton, .exo-seance-nom b, .exo-nom, .gros-texte, .entete-calendrier h2 {
+  font-family: var(--police); text-transform: none; letter-spacing: -.015em;
+}
+h2 { font-size: 1.176rem; font-weight: 700; margin-bottom: 10px; }       /* titre 3 : 20 pt */
+h3 { font-size: 1rem; font-weight: 600; }
+.aide { font-size: .765rem; color: var(--texte-doux); }                  /* légende 13 pt */
+.etiquette { font-size: .765rem; font-weight: 400; color: var(--texte-doux); text-transform: uppercase; letter-spacing: .02em; margin: 18px 4px 6px; }
+
+/* Chiffres : SF Pro Rounded, gras, largeur fixe (ils ne « bougent » pas) */
+.jauge-valeur, .chrono, .minuteur-temps, .chiffre b, .resultat-gros b, .chiffres-muscle b, .mini-val b,
+.serie input, .serie-num, .date-bloc b, .serie-semaines b, .fete-niveau b, .macro-haut b, .jauge-reste b, .chiffre-rond {
+  font-family: var(--police-chiffres); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+}
+
+/* ---------- Structure Framework7 ---------- */
+.ecran { display: block; padding: 4px var(--marge) 28px; max-width: 760px; margin: 0 auto; }
+.page { background: var(--fond); }
+.navbar .title-large-text { letter-spacing: -.02em; }
+/* Barre d'onglets : matériau translucide natif, icônes au trait */
+.tabbar .tab-link { gap: 2px; }
+.icone-trait { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar .tab-link-active .icone-trait { stroke-width: 2.1; }
+.ios .tabbar-label { font-size: 10px; font-weight: 500; }
+
+/* États discrets (synchronisation / hors ligne) en haut à droite, au niveau du petit titre */
+.etats-app { position: fixed; z-index: 600; top: calc(env(safe-area-inset-top) + 9px); right: var(--marge); display: flex; gap: 6px; pointer-events: none; }
+.etats-app > * { pointer-events: auto; }
+.indicateur-sync { font-size: .706rem; padding: 3px 9px; border: 0; }
+.indicateur-sync.etat-synchro { display: none; }   /* tout va bien : on n'affiche rien */
+.pastille-hl { font-size: .706rem; }
+
+/* Bandeaux collants (totaux nutrition, en-tête de séance) : sous la barre de titre */
+.barre-totaux, .seance-entete {
+  /* Le décalage « collant » se compte depuis le bas de la zone du grand titre :
+     on remonte de sa hauteur pour coller juste sous le petit titre une fois replié. */
+  top: calc(-1 * var(--f7-navbar-large-title-height));
+  background: color-mix(in srgb, var(--fond) 80%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* Éléments flottants au-dessus de la barre d'onglets */
+.minuteur { bottom: calc(var(--f7-toolbar-height, 50px) + env(safe-area-inset-bottom)); z-index: 5000; }
+.toast-app { bottom: calc(var(--f7-toolbar-height, 50px) + env(safe-area-inset-bottom) + 14px); z-index: 13000; }
+.avec-minuteur .page-onglet .page-content { padding-bottom: calc(var(--f7-toolbar-height, 50px) + env(safe-area-inset-bottom) + 96px); }
+/* L'ancienne marge sous la page (styles.css) ferait remonter toute l'app : ici, seule la zone qui défile laisse la place */
+body.avec-minuteur { padding-bottom: 0; }
+/* Minuteur masqué tant qu'une feuille ou une alerte est ouverte (sinon il passerait par-dessus) */
+html:has(.sheet-modal.modal-in) .minuteur, html:has(dialog[open]) .minuteur { visibility: hidden; }
+.bulle-coach { bottom: calc(var(--f7-toolbar-height, 50px) + env(safe-area-inset-bottom) + 12px); }
+
+/* ---------- Cartes, boutons, champs : style iOS ---------- */
+/* Framework7 rend tous les <button> pleine largeur : on revient au comportement normal */
+button { width: auto; }
+/* Listes déroulantes : petite flèche iOS (Framework7 retire celle du navigateur) */
+select {
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5l3-3' fill='none' stroke='%238A8A8E' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 12px;
+}
+.carte { border: 0; border-radius: var(--rayon); padding: var(--marge); margin: 0 0 14px; box-shadow: none; }
+.btn {
+  min-height: 44px; padding: 10px 16px; border: 0; border-radius: var(--rayon-btn);
+  background: var(--champ); color: var(--accent-fort); font-weight: 600; font-size: 1rem; letter-spacing: -.01em;
+  transition: transform .2s cubic-bezier(.3, 1.4, .6, 1), opacity .15s;
+}
+.btn:active { transform: scale(.97); opacity: .85; }
+.btn-large { min-height: 50px; }
+.btn-principal, .btn-commencer { background: var(--accent); color: var(--sur-accent); font-family: var(--police); text-transform: none; letter-spacing: -.01em; font-size: 1rem; }
+.btn-secondaire { background: var(--accent-doux); color: var(--accent-fort); }
+.btn-danger { background: var(--danger-doux); color: var(--danger); border: 0; }
+.btn-lien { background: transparent; color: var(--accent-fort); }
+input[type="text"], input[type="search"], input[type="number"], input[type="email"], input:not([type]), select, textarea, input[type="date"] {
+  border: 0; border-radius: var(--r-s); background: var(--champ); min-height: 44px; padding: 10px 12px; font-size: 17px; color: var(--texte);
+}
+input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+
+/* Contrôle segmenté iOS */
+.segment { background: var(--champ); border: 0; border-radius: 9px; padding: 2px; gap: 2px; }
+.segment button { min-height: 32px; border-radius: 7px; font-size: .882rem; font-weight: 500; color: var(--texte); transition: background .25s, box-shadow .25s; }
+.segment button[aria-checked="true"] { background: var(--carte); color: var(--texte); font-weight: 600; outline: 0; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+[data-mode="sombre"] .segment button[aria-checked="true"] { background: #636366; }
+.segment-mini { display: inline-grid; grid-template-columns: 1fr 1fr; width: 132px; }
+
+/* Fenêtre (dialog) : arrondis iOS */
+.modale { border-radius: 14px; }
+.modale-petite { width: min(300px, calc(100vw - 48px)); }
+
+/* =====================================================================
+   ACCUEIL
+   ===================================================================== */
+.carte-titre-ligne { align-items: baseline; margin-bottom: 4px; }
+.carte-titre-ligne h2 { font-size: 1.294rem; }                 /* titre 2 : 22 pt */
+.carte-titre-ligne small { font-size: .765rem; color: var(--texte-doux); }
+
+/* Jauge des calories : remplissage « à ressort » */
+.jauge-kcal { width: 200px; height: 178px; }
+.jauge-kcal svg { width: 200px; height: 200px; }
+.jauge-kcal circle { stroke-width: 14; stroke-linecap: round; }
+.jauge-fond { stroke: var(--champ); }
+.jauge-plein { transition: stroke-dasharray 1s cubic-bezier(.34, 1.25, .5, 1); }
+.jauge-valeur { font-size: 2.6rem; letter-spacing: -.03em; }
+.jauge-centre span { font-size: .765rem; }
+.jauge-reste { font-size: .882rem; }
+.jauge-reste b { font-size: 1.06rem; }
+.macros-jour { gap: 12px; }
+.macro-haut { font-size: .882rem; color: var(--texte-doux); }
+.macro-haut b { color: var(--texte); font-size: 1.06rem; }
+.macros-jour .barre { height: 8px; background: var(--champ); border-radius: 99px; }
+.macros-jour .barre > div { transition: width .9s cubic-bezier(.34, 1.25, .5, 1); border-radius: 99px; }
+.btn-valider-jour { margin-top: 16px; }
+.journee-notee { background: transparent; color: var(--texte-doux); font-weight: 500; text-align: center; padding: 8px 0 0; }
+
+/* Carte de fatigue */
+.corps-cote .legende-muscles { font-size: .765rem; }
+.muscles-prets { font-size: .882rem; }
+
+/* Séance du jour */
+.carte-jour { background: var(--carte); color: var(--texte); }
+.carte-jour h2 { color: var(--texte-doux); font-size: .765rem; text-transform: uppercase; letter-spacing: .02em; font-weight: 600; margin-bottom: 2px; }
+.carte-jour .gros-texte { font-size: 1.647rem; font-weight: 700; letter-spacing: -.02em; }  /* titre 1 : 28 pt */
+.carte-jour .aide, .carte-jour .ligne-serie { color: var(--texte-doux); opacity: 1; }
+.carte-jour .btn-principal { background: var(--accent); color: var(--sur-accent); border-radius: var(--r-pill); }
+.carte-jour .btn:not(.btn-principal), .carte-jour select { border: 0; background: var(--champ); color: var(--accent-fort); }
+
+/* Bulle de la mascotte : discrète */
+.bulle-accueil { border: 0; border-radius: var(--rayon); background: var(--carte); }
+.bulle-texte p { font-size: .882rem; }
+
+/* Apparence : choix de l'accent */
+.choix-style { border: 0; background: var(--champ); border-radius: var(--r-s); }
+.choix-style[aria-checked="true"] { outline: 2px solid var(--accent); background: var(--accent-doux); border: 0; }
+.pastilles-style i { width: 26px; height: 26px; border: 0; box-shadow: none; }
+
+/* Animations réduites si l'iPhone le demande */
+@media (prefers-reduced-motion: reduce) {
+  .jauge-plein, .macros-jour .barre > div, .btn { transition: none !important; }
+}
+
+/* =====================================================================
+   FENÊTRES iOS
+   ===================================================================== */
+/* Feuille qui glisse du bas (Framework7 « sheet ») : coins arrondis, poignée */
+.feuille.sheet-modal {
+  --fond-feuille: var(--fond);
+  left: 0; width: 100%; margin: 0;
+  height: auto; max-height: calc(100% - env(safe-area-inset-top) - 10px);
+  border-radius: 12px 12px 0 0; background: var(--fond-feuille); color: var(--texte);
+  box-shadow: 0 -2px 20px rgba(0, 0, 0, .12);
+}
+[data-mode="sombre"] .feuille.sheet-modal { --fond-feuille: var(--carte); --f7-list-strong-bg-color: var(--champ); --f7-list-bg-color: var(--champ); }
+@media (min-width: 700px) { .feuille.sheet-modal { left: 50%; width: 640px; margin-left: -320px; } }
+.feuille .sheet-modal-inner { height: auto; overflow: hidden; }
+.feuille .modale-contenu.page-content {
+  height: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 10px);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 20px var(--marge) calc(20px + env(safe-area-inset-bottom));
+}
+/* Grandes feuilles : presque tout l'écran (on voit l'onglet derrière, en haut) */
+.feuille.modale-pleine { height: calc(100% - env(safe-area-inset-top) - 12px); max-height: none; }
+.feuille.modale-pleine .sheet-modal-inner, .feuille.modale-pleine .modale-contenu.page-content { height: 100%; max-height: none; }
+.feuille.modale-chat .modale-contenu.page-content { overflow: hidden; display: flex; flex-direction: column; }
+/* Poignée */
+.feuille .swipe-handler { position: absolute; top: 0; left: 0; right: 0; height: 22px; z-index: 20; background: transparent; cursor: grab; }
+.feuille .swipe-handler::after {
+  content: ''; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px;
+  border-radius: 3px; background: color-mix(in srgb, var(--texte-doux) 50%, transparent);
+}
+/* Barre du haut d'une feuille : Annuler · Titre · OK */
+.feuille-barre { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: -4px 0 12px; min-height: 44px; }
+.feuille-barre h2 { margin: 0; font-size: 1rem; font-weight: 600; text-align: center; line-height: 1.2; max-width: 60vw; }
+.feuille-barre h2 small { display: block; font-size: .765rem; font-weight: 400; color: var(--texte-doux); }
+.btn-barre { background: none; border: 0; padding: 10px 0; min-height: 44px; color: var(--accent-fort); font-size: 1rem; justify-self: start; text-align: left; }
+.feuille-barre > :last-child { justify-self: end; text-align: right; }
+.btn-barre.gras { font-weight: 600; }
+
+/* Petite fenêtre (alerte iOS) : centrée, texte centré, boutons séparés par un trait */
+.modale.modale-petite {
+  width: min(270px, calc(100vw - 48px)); border-radius: 14px; box-shadow: none;
+  background: color-mix(in srgb, var(--carte) 92%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+}
+[data-mode="sombre"] .modale.modale-petite { background: color-mix(in srgb, #2C2C2E 94%, transparent); }
+.modale::backdrop { background: rgba(0, 0, 0, .35); }
+.modale-petite .modale-contenu { padding: 20px 16px 0; text-align: center; }
+.modale-petite h2 { font-size: 1rem; font-weight: 600; margin: 0 0 4px; }
+.modale-petite p { font-size: .765rem; margin: 0 0 4px; }
+.modale-petite input { width: 100%; min-height: 32px; padding: 6px 8px; margin: 10px 0 4px; border-radius: 8px; font-size: .765rem; background: var(--carte); border: .5px solid var(--bord); }
+.modale-petite .boutons-fiche { display: flex; gap: 0; margin: 16px -16px 0; border-top: .5px solid var(--bord); }
+.modale-petite .boutons-fiche .btn {
+  flex: 1; min-height: 44px; border-radius: 0; background: transparent; color: var(--accent-fort);
+  font-weight: 400; transform: none; padding: 10px 8px;
+}
+.modale-petite .boutons-fiche .btn + .btn { border-left: .5px solid var(--bord); font-weight: 600; }
+.modale-petite .boutons-fiche .btn-danger-plein { color: var(--danger); }
+.modale-petite .boutons-fiche .btn:active { background: color-mix(in srgb, var(--texte) 8%, transparent); }
+
+/* Menu contextuel (appui long) */
+.menu-ctx-fond { position: fixed; inset: 0; z-index: 14000; background: rgba(0, 0, 0, 0); transition: background .22s, backdrop-filter .22s, -webkit-backdrop-filter .22s; }
+.menu-ctx-fond.ouvert { background: rgba(0, 0, 0, .15); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+[data-mode="sombre"] .menu-ctx-fond.ouvert { background: rgba(0, 0, 0, .45); }
+.menu-ctx-copie { position: fixed; margin: 0 !important; border-radius: 12px; overflow: hidden; pointer-events: none; transition: transform .35s cubic-bezier(.3, 1.4, .6, 1), box-shadow .35s; }
+.menu-ctx-copie li { list-style: none; }
+.ouvert .menu-ctx-copie { transform: scale(1.03); box-shadow: 0 14px 40px rgba(0, 0, 0, .2); }
+.menu-ctx {
+  position: fixed; width: 250px; border-radius: 13px; overflow: hidden;
+  background: color-mix(in srgb, var(--carte) 85%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .2);
+  transform: scale(.5); opacity: 0; transition: transform .35s cubic-bezier(.3, 1.35, .55, 1), opacity .18s;
+}
+[data-mode="sombre"] .menu-ctx { background: color-mix(in srgb, #2C2C2E 88%, transparent); }
+.ouvert .menu-ctx { transform: none; opacity: 1; }
+.menu-ctx button {
+  display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 44px; padding: 11px 16px; border: 0; background: none; color: var(--texte); font-size: 1rem; text-align: left;
+}
+.menu-ctx button + button { border-top: .5px solid var(--bord); }
+.menu-ctx button.danger { color: var(--danger); }
+.menu-ctx button:active { background: color-mix(in srgb, var(--texte) 10%, transparent); }
+.menu-ctx .icone-trait { width: 20px; height: 20px; flex-shrink: 0; }
+
+/* =====================================================================
+   LISTES GROUPÉES (style Réglages d'iPhone)
+   ===================================================================== */
+.ecran .list, .feuille .list { margin: 0 0 18px; }
+.ecran .list.inset, .feuille .list.inset { margin-left: 0; margin-right: 0; }
+.liste-ios { --f7-list-item-title-font-size: 1rem; --f7-list-item-after-font-size: 1rem; --f7-list-item-footer-font-size: .765rem; --f7-list-item-min-height: 44px; }
+.liste-ios .item-title { white-space: normal; }
+.liste-ios .item-footer { color: var(--texte-doux); margin-top: 2px; white-space: normal; }
+.liste-ios .item-after { color: var(--texte-doux); }
+.liste-ios .marque { color: var(--texte-doux); font-size: .882rem; }
+.liste-ios .vignette { width: 40px; height: 40px; border-radius: 8px; border: 0; }
+.liste-ios a.item-content { cursor: pointer; }
+.titre-groupe { font-size: .765rem; text-transform: uppercase; letter-spacing: .02em; color: var(--texte-doux); margin: 22px 16px 7px; }
+.pied-liste { font-size: .765rem; color: var(--texte-doux); margin: -10px 16px 20px; line-height: 1.35; }
+.pied-liste a, .liste-ios .texte-accent { color: var(--accent-fort); }
+.liste-ios .texte-danger { color: var(--danger); }
+.vide-liste { color: var(--texte-doux); text-align: center; padding: 18px 8px; }
+.pastille-icone { width: 29px; height: 29px; border-radius: 7px; background: var(--accent); color: var(--sur-accent); display: inline-flex; align-items: center; justify-content: center; }
+.pastille-icone .icone-trait { width: 18px; height: 18px; stroke-width: 2; }
+.liste-ios .coche { color: var(--accent-fort); font-weight: 700; }
+.liste-ios .choisi { background: var(--accent-doux); }
+
+/* Champ de recherche iOS */
+.recherche-ios { position: relative; display: flex; align-items: center; margin: 0 0 14px; }
+.recherche-ios[hidden] { display: none; }
+.recherche-ios > .icone-trait { position: absolute; left: 8px; width: 18px; height: 18px; color: var(--texte-doux); pointer-events: none; }
+.recherche-ios input {
+  width: 100%; min-height: 36px; padding: 7px 10px 7px 32px; border-radius: 10px;
+  background: color-mix(in srgb, var(--texte-doux) 18%, transparent); font-size: 1rem;
+}
+.recherche-collante { position: sticky; top: -20px; z-index: 5; margin: 0 calc(-1 * var(--marge)) 10px; padding: 6px var(--marge) 8px; background: var(--fond-feuille, var(--fond)); }
+
+/* =====================================================================
+   NUTRITION
+   ===================================================================== */
+.choix-menu { padding: 0; background: transparent; }
+.choix-menu .segment { margin-bottom: 14px; }
+.date-jour::first-letter { text-transform: uppercase; }
+.select-ligne {
+  background-color: transparent; min-height: 0; padding: 0 20px 0 0; border: 0;
+  text-align: right; text-align-last: right; color: var(--texte-doux); font-size: 1rem;
+  background-position: right 2px center; max-width: 52vw;
+}
+/* Repas */
+.repas .liste-repas { margin-bottom: 18px; }
+.repas.repliee .liste-repas { margin-bottom: 10px; }
+.repas.repliee li:not(.repas-entete), .repas.repliee .sous-total { display: none; }
+.repas-entete .item-title { font-weight: 600; font-size: 1.06rem; }
+.repas-entete .item-after { font-size: .882rem; }
+.repas-entete .item-link .item-inner::before { transition: transform .25s cubic-bezier(.3, 1.3, .6, 1); }
+.repas:not(.repliee) .repas-entete .item-link .item-inner::before { transform: rotate(90deg); }
+.ligne-aliment { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.kcal-ligne { color: var(--texte-doux); font-size: .882rem; white-space: nowrap; }
+.kcal-ligne b { color: var(--texte); font-size: 1rem; font-family: var(--police-chiffres); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ligne-vide .item-title { color: var(--texte-doux); font-style: italic; }
+.liste-ios .ligne-ajout .item-title, .ligne-ajout .item-media { color: var(--accent-fort); }
+.ligne-ajout .icone-trait { width: 24px; height: 24px; }
+.sous-total { margin-top: -10px; text-align: right; font-variant-numeric: tabular-nums; }
+/* Total */
+.total-jour { border: 0; }
+#btn-csv-menu { width: 100%; margin-top: 8px; }
+/* Feuille « quantité » */
+.pas-a-pas { display: flex; align-items: center; gap: 6px; }
+.pas-a-pas button {
+  width: 40px; height: 34px; border: 0; border-radius: 8px; font-size: 1.3rem; line-height: 1;
+  background: color-mix(in srgb, var(--texte-doux) 18%, transparent); color: var(--texte);
+}
+.pas-a-pas button:active { transform: scale(.92); }
+.pas-a-pas input {
+  width: 74px; min-height: 34px; padding: 4px; text-align: center; border-radius: 8px;
+  font-family: var(--police-chiffres); font-weight: 700; font-variant-numeric: tabular-nums;
+  background: transparent; color: var(--texte);
+}
+#edit-chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 18px; }
+#edit-chiffres .chiffre { background: var(--carte); }
+[data-mode="sombre"] #edit-chiffres .chiffre { background: var(--champ); }
+/* Objectifs */
+.liste-objectifs .item-after { align-items: center; }
+.liste-objectifs input {
+  width: 84px; min-height: 0; padding: 0; text-align: right; background: transparent; color: var(--texte);
+  font-family: var(--police-chiffres); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 1rem;
+}
+.liste-objectifs input:focus { outline: 0; color: var(--accent-fort); }
+.liste-objectifs .unite { color: var(--texte-doux); margin-left: 6px; min-width: 32px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-ctx, .menu-ctx-copie, .menu-ctx-fond, .repas-entete .item-link .item-inner::before { transition: none !important; }
+}
+/* Les lignes « bouton » gardent la couleur du texte (pas celle des liens) */
+.liste-ios a.item-content, .liste-ios a.item-content .item-title { color: var(--texte); }
+.liste-ios a.item-content .texte-accent, .liste-ios .ligne-ajout a.item-content .item-title { color: var(--accent-fort); }
+.liste-ios a.item-content .texte-danger { color: var(--danger); }
+.liste-ios .item-inner > .item-title { min-width: 72px; flex-shrink: 1; }
+.pas-a-pas input { width: 60px; }
+/* Framework7 met les champs des listes en pleine largeur : on précise */
+.liste-ios .pas-a-pas input[type="number"] { width: 60px; flex: 0 0 60px; }
+.liste-ios .pas-a-pas button { width: 40px; flex: 0 0 40px; }
+.liste-ios.liste-objectifs input[type="number"] { width: 84px; flex: 0 0 84px; }
+/* Actions révélées en glissant : gris (dupliquer) et rouge système (supprimer) */
+.swipeout-actions-right a[data-action="dupliquer"] { background: #8E8E93; color: #fff; }
+.swipeout-actions-right a[data-action="supprimer"] { background: var(--danger); color: #fff; }
+.bandeau[hidden] { display: none; }
+.recherche-collante > .icone-trait { left: calc(var(--marge) + 8px); }
+/* On laisse toujours voir un bout de l'écran derrière une grande feuille */
+.feuille.modale-pleine { height: calc(100% - max(env(safe-area-inset-top), 30px) - 12px); }
+
+/* =====================================================================
+   MUSCULATION (v3.2)
+   ===================================================================== */
+/* Carrousels horizontaux (comme Apple Music) */
+.carrousel {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--marge);
+  margin: 0 calc(-1 * var(--marge)) 4px; padding: 2px var(--marge) 12px; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.carrousel::-webkit-scrollbar { display: none; }
+.carte-carrousel {
+  flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; gap: 3px; text-align: left;
+  border: 0; border-radius: 16px; background: var(--carte); color: var(--texte); padding: 14px; cursor: pointer;
+  transition: transform .25s cubic-bezier(.3, 1.4, .6, 1);
+}
+.carte-carrousel:active { transform: scale(.96); }
+.carte-carrousel b { font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.carte-carrousel small, .carte-carrousel span { font-size: .765rem; color: var(--texte-doux); }
+.carte-seance-recente { width: 160px; min-height: 108px; }
+.carte-seance-recente small::first-letter { text-transform: uppercase; }
+.pastille-record { align-self: flex-start; margin-top: auto; padding: 2px 8px; border-radius: 99px; background: var(--accent-doux); color: var(--accent-fort) !important; font-weight: 600; }
+.carte-exo-favori { width: 132px; padding: 0 0 10px; overflow: hidden; }
+.carte-exo-favori b { padding: 0 10px; font-size: .882rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.carrousel-image { width: 100%; height: 96px; object-fit: cover; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 6px; border: 0; border-radius: 0; }
+.carte-prog { width: 250px; min-height: 136px; }
+.carte-prog.actif { box-shadow: inset 0 0 0 2px var(--accent); }
+.carte-prog b { font-size: 1.176rem; font-weight: 700; }
+.carte-prog-seances { margin-top: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pastille-actif { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--sur-accent) !important; font-size: .706rem !important; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.pastille-actif.vide { visibility: hidden; }
+.sous-onglets { margin: 8px 0 14px; }
+
+/* Icônes et photos dans les listes */
+.liste-ios .item-media .icone-trait { width: 22px; height: 22px; color: var(--accent-fort); }
+.liste-ios .item-media .vignette { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #fff; border: 0; }
+.liste-ios .ligne-ajout .item-media .icone-trait { width: 24px; height: 24px; }
+.gras { font-weight: 600; }
+
+/* Puces (filtres) : capsules iOS */
+.puce { border: 0; border-radius: 99px; background: var(--carte); color: var(--texte); padding: 7px 14px; min-height: 34px; font-size: .882rem; font-weight: 500; }
+.feuille .puce { background: color-mix(in srgb, var(--texte-doux) 16%, transparent); }
+.puce[aria-pressed="true"], .puce:has(input:checked) { background: var(--accent); color: var(--sur-accent); }
+.recherche-collante .recherche-ios { margin-bottom: 2px; }
+.recherche-collante .puces { margin: 0; padding: 6px 0 2px; }
+.liste-exos-ios .etiquette-badge { font-size: .65rem; vertical-align: middle; }
+
+/* Séance en cours */
+.seance-entete { margin: 0 calc(-1 * var(--marge)) 12px; padding: 8px var(--marge); border-bottom: .5px solid var(--bord); }
+.seance-entete b { font-size: 1.06rem; }
+.seance-entete .chrono { color: var(--accent-fort); font-size: .941rem; }
+.btn-pilule { border-radius: 99px; min-height: 36px; padding: 6px 18px; }
+.exo-seance { padding: 14px 12px 6px; overflow: hidden; }
+.exo-seance.superset { border-left: 0; box-shadow: inset 3px 0 0 var(--accent); }
+.exo-seance-tete { gap: 10px; }
+.exo-seance-nom .vignette { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #fff; border: 0; }
+.exo-seance-nom b { color: var(--texte); font-size: 1.06rem; font-weight: 600; }
+.exo-seance-nom small { font-size: .765rem; }
+.exo-seance-tete, .serie-bloc { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.btn-rond {
+  width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; border: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--texte-doux) 16%, transparent); color: var(--accent-fort);
+}
+.btn-rond .icone-trait { width: 20px; height: 20px; }
+.note-exo { margin: 8px 0 0; }
+.series { margin: 10px -12px 0; }
+.serie-bloc .swipeout-content { background: var(--carte); }
+.serie { grid-template-columns: 36px minmax(0, 1fr) 72px 64px 42px; gap: 6px; padding: 5px 12px; margin: 0; border-radius: 0; transition: background .25s; }
+.serie-entete { padding: 0 12px 4px; font-size: .706rem; font-weight: 600; letter-spacing: .02em; }
+.serie input { min-height: 38px; border-radius: 8px; font-size: 1.06rem; background: var(--champ); }
+.serie-num { min-height: 34px; width: 34px; border: 0; border-radius: 8px; background: var(--champ); font-weight: 700; font-size: .941rem; padding: 0; }
+.serie-ok {
+  width: 38px; height: 38px; min-height: 0; justify-self: center; padding: 0; border-radius: 50%;
+  border: 2px solid var(--bord); background: transparent; color: transparent; display: inline-flex; align-items: center; justify-content: center;
+}
+.serie-ok .icone-trait { width: 20px; height: 20px; stroke-width: 2.6; }
+.serie.faite { background: color-mix(in srgb, var(--accent) 10%, var(--carte)); }
+.serie.faite .serie-ok { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+.serie.faite input { background: transparent; }
+.serie-ok.pop { animation: coche-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes coche-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.disques { padding-left: 42px; }
+.btn-ajout-serie { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; background: transparent; color: var(--accent-fort); font-size: 1rem; font-weight: 500; }
+.btn-ajout-serie .icone-trait { width: 18px; height: 18px; }
+.segment-4 { display: grid; grid-template-columns: repeat(4, 1fr); }
+.liste-ios textarea { width: 100%; min-height: 64px; padding: 10px 0; border: 0; background: transparent; resize: vertical; }
+/* Actions révélées en glissant (séries, exercices de programme) */
+.swipeout-actions-right a[data-action$="dupliquer"] { background: #8E8E93; color: #fff; }
+.swipeout-actions-right a[data-action$="supprimer"], .swipeout-actions-right a[data-action$="retirer"] { background: var(--danger); color: #fff; }
+.menu-ctx-copie:not(.list) { background: var(--carte); }
+
+/* Minuteur de repos : carte flottante translucide */
+.minuteur {
+  left: 8px; right: 8px; bottom: calc(var(--f7-toolbar-height, 50px) + env(safe-area-inset-bottom) + 8px);
+  border: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 30px rgba(0, 0, 0, .18);
+  background: color-mix(in srgb, var(--carte) 82%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+}
+.minuteur-barre { height: 4px; background: color-mix(in srgb, var(--texte-doux) 20%, transparent); }
+.minuteur-ligne .btn { min-height: 40px; border-radius: 99px; font-size: .882rem; }
+.minuteur.fini { background: var(--accent); }
+@media (min-width: 800px) { .minuteur { left: 50%; right: auto; width: 560px; transform: translateX(-50%); } }
+
+/* Fiche exercice : grande photo en haut */
+.fiche-images { margin: -6px calc(-1 * var(--marge)) 14px; }
+.fiche-images-rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.fiche-images-rail::-webkit-scrollbar { display: none; }
+.fiche-images figure { flex: 0 0 100%; margin: 0; padding: 0 var(--marge); box-sizing: border-box; scroll-snap-align: center; position: relative; }
+.fiche-images img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; border-radius: 18px; display: block; }
+.fiche-images figcaption {
+  position: absolute; left: calc(var(--marge) + 10px); bottom: 10px; padding: 3px 10px; border-radius: 99px;
+  font-size: .765rem; font-weight: 600; color: #fff; background: rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.fiche-points { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.fiche-points i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--texte-doux) 40%, transparent); transition: background .2s; }
+.fiche-points i.actif { background: var(--texte); }
+.fiche-titre { font-size: 1.647rem; font-weight: 700; letter-spacing: -.02em; margin: 0 0 2px; }
+.fiche-sous-titre { color: var(--texte-doux); margin: 0 0 16px; }
+.fiche-muscles { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 18px; }
+.fiche-muscles .list { margin: 0; }
+.fiche-muscles .corps-mini svg { width: 100%; height: auto; }
+.liste-ios .pastille-muscle { margin-right: 6px; }
+.numero { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-doux); color: var(--accent-fort); font-size: .765rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.numero-alerte { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+.pied-seul { margin-top: 0; }
+
+/* Éditeur de programme */
+.btn-retour { display: inline-flex; align-items: center; gap: 0; margin: 0 0 8px -8px; }
+.btn-retour .icone-trait { width: 24px; height: 24px; stroke-width: 2; }
+.liste-ios input.input-ligne { width: 100%; max-width: 55vw; min-height: 0; padding: 0; border: 0; background: transparent; text-align: right; color: var(--texte-doux); font-size: 1rem; }
+.liste-ios input.input-court { max-width: 90px; }
+.liste-ios input.input-ligne:focus { outline: 0; color: var(--accent-fort); }
+.seance-prog-tete .item-inner { gap: 8px; }
+.liste-ios input.input-titre { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; font-size: 1.06rem; font-weight: 600; color: var(--texte); }
+.liste-ios input.input-titre:focus { outline: 0; }
+.seance-prog .jours { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 4px 0; }
+.seance-prog .jour { width: 36px; height: 36px; min-height: 0; padding: 0; justify-self: center; border: 0; border-radius: 50%; background: var(--champ); color: var(--texte); font-weight: 600; font-size: .882rem; }
+.seance-prog .jour[aria-pressed="true"] { background: var(--accent); color: var(--sur-accent); }
+.exo-prog-ligne.superset .swipeout-content { box-shadow: inset 3px 0 0 var(--accent); }
+.exo-prog-ligne { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pied-sous-segment { margin-top: 6px; }
+.unite { color: var(--texte-doux); margin-left: 6px; }
+
+/* Petites fenêtres avec plusieurs boutons empilés (alerte iOS) */
+.modale-petite .pile-boutons { margin: 16px -16px 0; gap: 0; }
+.modale-petite .pile-boutons .btn { border-radius: 0; background: transparent; border-top: .5px solid var(--bord); color: var(--accent-fort); font-weight: 400; min-height: 44px; transform: none; }
+.modale-petite .pile-boutons .btn-principal { font-weight: 600; }
+.modale-petite .pile-boutons .btn-danger { color: var(--danger); }
+
+/* Roue de sélection (temps de repos…) */
+.roue-cadre { position: relative; height: 180px; margin: 4px 0 16px; }
+.roue-loupe { position: absolute; left: 0; right: 0; top: 72px; height: 36px; border-radius: 9px; background: color-mix(in srgb, var(--texte-doux) 16%, transparent); pointer-events: none; }
+.roue {
+  position: relative; height: 180px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.roue::-webkit-scrollbar { display: none; }
+.roue:focus { outline: 0; }
+.roue-rail { padding: 72px 0; }
+.roue-item {
+  height: 36px; line-height: 36px; text-align: center; scroll-snap-align: center; cursor: pointer;
+  font-family: var(--police-chiffres); font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--texte-doux); transition: color .15s;
+}
+.roue-item[aria-selected="true"] { color: var(--texte); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .carte-carrousel, .serie-ok.pop, .fiche-points i, .roue-item { transition: none !important; animation: none !important; }
+}
+
+/* =====================================================================
+   PROGRÈS ET PROFIL (v3.3)
+   ===================================================================== */
+/* Contrôles segmentés et puces posés directement sur le fond */
+.segment-encart { margin: 0 0 18px; }
+.segment-haut { margin-top: 4px; }
+.pied-sous-segment { margin-top: -10px; }
+.puces-encart { margin: 0 0 18px; }
+.pied-sous-puces { margin-top: -10px; }
+.liste-ios[hidden], .ecran form[hidden] { display: none; }
+.bandeau-encart { margin: 0 0 14px; }
+.alerte-encart { margin: -8px 0 18px; }
+
+/* Lignes « bouton » faites avec un vrai <button> (formulaires, choix) */
+.liste-ios button.item-content { width: 100%; border: 0; background: transparent; font: inherit; color: var(--texte); text-align: left; padding-top: 0; padding-bottom: 0; cursor: pointer; }
+.liste-ios button.bouton-ligne .item-title { color: var(--accent-fort); }
+/* Listes de choix : une coche à droite sur la ligne choisie (comme les Réglages) */
+.liste-ios .choix-ligne .item-after { color: var(--accent-fort); min-width: 22px; justify-content: flex-end; }
+.liste-ios .choix-ligne .item-after .icone-trait { width: 20px; height: 20px; stroke-width: 2.4; }
+.liste-ios .choix-ligne .item-inner { padding-top: 10px; padding-bottom: 10px; }
+.liste-ios .pastilles-style { display: inline-flex; }
+.liste-ios .pastilles-style i { width: 29px; height: 29px; border-radius: 7px; display: block; }
+.liste-ios .titre-avec-icone { display: inline-flex; align-items: center; gap: 12px; }
+.pastille-bleue { background: #0A84FF; color: #fff; }
+.liste-ios .chiffre-ligne { font-variant-numeric: tabular-nums; color: var(--texte-doux); }
+.liste-ios .chiffre-ligne small { margin-left: 8px; color: var(--texte-doux); font-size: .765rem; }
+.liste-ios .chiffre-ligne b { color: var(--texte); font-weight: 600; }
+.liste-ios .texte-doux { color: var(--texte-doux); }
+.liste-ios input.input-date { max-width: 160px; -webkit-appearance: none; appearance: none; }
+.liste-ios textarea.zone-note { width: 100%; border: 0; background: transparent; color: var(--texte); font: inherit; resize: vertical; padding: 10px 0; min-height: 60px; }
+.liste-ios textarea.zone-note:focus { outline: 0; }
+
+/* Actions révélées en glissant (pesées, historique) : rouge système */
+.swipeout-actions-right a.swipeout-delete, .swipeout-actions-right a.action-suppr { background: var(--danger); color: #fff; }
+
+/* En-tête du Profil : grand avatar rond, prénom, niveau (carte « Apple ID ») */
+.profil-entete { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 8px; }
+.profil-entete .avatar {
+  width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 2.3rem; font-weight: 600; color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 75%, #fff), var(--accent));
+}
+.profil-nom { font-size: 1.41rem; font-weight: 700; margin-top: 10px; letter-spacing: -.01em; }
+.profil-sous { font-size: .882rem; color: var(--texte-doux); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* Curseurs des macros : titre + valeur au-dessus, curseur iOS en dessous */
+.liste-curseurs .ligne-curseur .item-inner { flex-direction: column; align-items: stretch; gap: 4px; padding-top: 10px; padding-bottom: 12px; }
+.curseur-titre { display: flex; justify-content: space-between; font-size: 1rem; color: var(--texte); }
+.curseur-titre span { color: var(--texte-doux); font-variant-numeric: tabular-nums; }
+.liste-ios input[type="range"] { width: 100%; height: 28px; margin: 0; padding: 0; background: transparent; -webkit-appearance: none; appearance: none; accent-color: var(--accent); }
+.liste-ios input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--texte-doux) 30%, transparent); }
+.liste-ios input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: #fff; box-shadow: 0 0.5px 4px rgba(0,0,0,.12), 0 6px 13px rgba(0,0,0,.12); border: 0; }
+.liste-ios input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--texte-doux) 30%, transparent); }
+.liste-ios input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0.5px 4px rgba(0,0,0,.12), 0 6px 13px rgba(0,0,0,.12); }
+
+/* Mes besoins : grand chiffre + 4 petits */
+.carte-besoins { padding-top: 18px; }
+.carte-besoins .resultat-gros { text-align: center; margin-bottom: 12px; }
+.carte-besoins .resultat-gros b { display: block; font-size: 2.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; }
+.carte-besoins .resultat-gros span { color: var(--texte-doux); font-size: .882rem; }
+.carte-besoins .total-chiffres { margin-bottom: 8px; }
+.carte-besoins .explication summary { color: var(--accent-fort); cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.carte-besoins .alerte { margin: 8px 0; }
+
+/* Mascotte dans la liste du coach */
+.ligne-mascotte .item-media svg { width: 44px; height: 44px; }
+
+/* Petit texte « À propos » tout en bas */
+.a-propos { text-align: center; font-size: .765rem; color: var(--texte-doux); margin: 8px 16px 24px; line-height: 1.45; }
+
+/* ---------- Progrès ---------- */
+/* Carte statistique façon app Forme : petit titre, grand chiffre */
+.carte-stat .stat-titre, .ecran .carte .stat-titre { font-size: .882rem; font-weight: 600; color: var(--texte-doux); margin: 0 0 2px; }
+.stat-valeur { margin: 0; }
+.stat-valeur b { font-size: 2.1rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat-valeur span { font-size: 1rem; color: var(--texte-doux); font-weight: 500; }
+.stat-aide { font-size: .765rem; color: var(--texte-doux); margin: 0 0 10px; }
+.entete-calendrier { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.entete-calendrier h2 { margin: 0; font-size: 1.06rem; font-weight: 600; }
+.entete-calendrier .btn-suivant .icone-trait { transform: rotate(180deg); }
+/* Historique : bloc date à gauche, trophée des records à droite */
+.liste-historique .item-media .date-bloc { width: 42px; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.liste-historique .date-bloc b { font-size: 1.24rem; font-weight: 700; color: var(--accent-fort); }
+.liste-historique .date-bloc small { font-size: .7rem; text-transform: uppercase; color: var(--texte-doux); }
+.badge-record { display: inline-flex; align-items: center; gap: 3px; color: #FF9F0A; font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge-record .icone-trait { width: 17px; height: 17px; }
+/* Détail d'une séance passée */
+.total-encart { margin: 4px 0 6px; }
+.feuille .pied-seul { text-align: center; }
+.feuille .pied-seul::first-letter, .entete-calendrier h2::first-letter { text-transform: uppercase; }
+.total-encart .chiffre b { font-size: 1.24rem; white-space: nowrap; }
+.carte-note { white-space: pre-wrap; }
+/* Modifier une séance : grille par exercice dans une carte */
+.form-edit-seance .edit-exo { border: 0; margin: 0 0 14px; padding: 10px 12px; min-inline-size: 0; }
+.form-edit-seance .edit-serie .btn-rond { width: 32px; height: 32px; flex-basis: 32px; color: var(--danger); }
+.form-edit-seance .edit-serie.supprimee .btn-rond { color: var(--accent-fort); }
+/* Icône blanche dans sa pastille colorée, même dans une ligne de liste */
+.liste-ios .item-media .pastille-icone .icone-trait { color: inherit; width: 18px; height: 18px; }
+/* Champs « valeur + unité » alignés sur la même ligne de base */
+.liste-ios .item-after:has(> .unite) { align-items: center; }
+.liste-ios .item-after > .unite { height: auto; }
+/* Homme / Femme : un peu plus large pour que les mots tiennent */
+#profil-sexe.segment-mini { width: 170px; }
+/* Curseur : partie gauche remplie avec la couleur d'accent (--p posé par profil.js) */
+.liste-ios input[type="range"]::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent) var(--p, 50%), color-mix(in srgb, var(--texte-doux) 30%, transparent) var(--p, 50%)); }
+.liste-ios input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+#profil-objectif button { white-space: nowrap; font-size: .82rem; padding: 0 4px; }
+.puces-encart { flex-wrap: wrap; overflow: visible; }
+.ligne-mascotte input.input-ligne { max-width: 150px; }
+/* Fiche exercice : les longues listes de muscles passent à la ligne au lieu de déborder */
+.fiche-muscles .list { min-width: 0; flex: 1; }
+.fiche-muscles .liste-ios .item-inner { min-width: 0; }
+.fiche-muscles .liste-ios .item-inner .item-after { white-space: normal; text-align: right; min-width: 0; flex-shrink: 1; justify-content: flex-end; }
+.fiche-muscles .liste-ios .item-title { flex-shrink: 0; min-width: 0; }
+
+/* =====================================================================
+   CARTE « FATIGUE MUSCULAIRE » (v3.4) : grand schéma centré, légende dessous
+   ===================================================================== */
+.carte-fatigue { container-type: inline-size; }
+.carte-fatigue .corps-zone { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 10px; }
+.carte-fatigue .corps-accueil { flex: none; max-width: none; width: 100%; display: flex; justify-content: center; }
+.carte-fatigue .corps-simple svg { width: auto; height: min(62vw, 300px); max-width: 100%; }
+.carte-fatigue .corps-double { display: none; }
+.carte-fatigue .corps-double svg { width: 100%; height: auto; max-height: 340px; }
+.carte-fatigue .corps-cote { text-align: center; }
+.carte-fatigue .corps-cote .legende-muscles { flex-direction: row; flex-wrap: nowrap; justify-content: center; gap: 4px 12px; margin: 0 0 6px; font-size: .706rem; white-space: nowrap; }
+.carte-fatigue .corps-cote .legende-muscles i { width: 10px; height: 10px; margin-right: 4px; }
+/* Assez de largeur : face et dos côte à côte, le bouton Face / Dos devient inutile */
+@container (min-width: 360px) {
+  .carte-fatigue .corps-simple { display: none; }
+  .carte-fatigue .corps-double { display: flex; }
+}
+@container (min-width: 360px) { .carte-fatigue .carte-titre-ligne .segment { display: none; } }
+
+/* =====================================================================
+   NAVIGATION v3.4 : barre d'onglets en capsule flottante (« Liquid Glass »)
+   et bouton rond de profil en haut à droite (comme l'App Store / Apple Music)
+   ===================================================================== */
+:root {
+  --capsule-h: 62px;                                                     /* hauteur de la capsule */
+  --capsule-bas: max(16px, calc(env(safe-area-inset-bottom) + 4px));    /* au-dessus de la barre système */
+  --capsule-espace: calc(var(--capsule-h) + var(--capsule-bas));        /* place à laisser en bas */
+  /* Animation « ressort » : dépasse un peu sa cible puis revient (comme iOS) */
+  --ressort: cubic-bezier(.3, 1.35, .5, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --ressort: linear(0, .03 2.2%, .26 8%, .64 15.2%, .91 22.2%, 1.07 30.2%, 1.1 35%, 1.09 42%, 1.03 56%, .99 70%, 1); }
+}
+
+/* --- La capsule --- */
+.views > .toolbar.tabbar-capsule {
+  left: 16px; right: 16px; bottom: var(--capsule-bas);
+  width: auto; max-width: 440px; margin: 0 auto;
+  height: var(--capsule-h); padding: 0;
+  border-radius: 999px;
+  /* Verre dépoli : fond semi-transparent + flou + saturation, liseré lumineux, ombre douce */
+  background: rgba(255, 255, 255, .66);
+  -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
+  border: .5px solid rgba(255, 255, 255, .75);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .14), 0 1px 3px rgba(0, 0, 0, .08), inset 0 1px 0 rgba(255, 255, 255, .65);
+  transition: height .5s var(--ressort), max-width .5s var(--ressort);
+}
+[data-mode="sombre"] .views > .toolbar.tabbar-capsule {
+  background: rgba(36, 36, 38, .6);
+  border-color: rgba(255, 255, 255, .13);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .09);
+}
+/* Secours : pas de flou possible → fond plein */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .views > .toolbar.tabbar-capsule, [data-mode="sombre"] .views > .toolbar.tabbar-capsule { background: var(--carte); }
+}
+.views > .toolbar.tabbar-capsule::before, .views > .toolbar.tabbar-capsule::after { display: none; }   /* pas de trait gris */
+.tabbar-capsule .toolbar-inner { position: relative; padding: 5px; height: 100%; overflow: visible; justify-content: stretch; }
+.tabbar-capsule .tab-link {
+  position: relative; z-index: 1; flex: 1 1 0; height: 100%; min-width: 0; border-radius: 999px;
+  color: var(--texte); gap: 1px; transition: color .25s;
+}
+.tabbar-capsule .tab-link-active { color: var(--accent-fort); }
+.tabbar-capsule .tab-link .icone-trait, .tabbar-capsule .tab-link .icone-pleine { width: 26px; height: 26px; transition: width .4s var(--ressort), height .4s var(--ressort); }
+/* Icône remplie pour l'onglet actif, au trait pour les autres */
+.icone-pleine { fill: currentColor; stroke: none; }
+.tabbar-capsule .tab-link .icone-pleine { display: none; }
+.tabbar-capsule .tab-link-active .icone-trait { display: none; }
+.tabbar-capsule .tab-link-active .icone-pleine { display: block; }
+.tabbar-capsule .tabbar-label { font-size: 10px; font-weight: 600; line-height: 12px; max-height: 12px; overflow: hidden; transition: opacity .2s, max-height .4s var(--ressort); }
+
+/* --- Pastille de l'onglet actif (placée par js/ios.js) --- */
+.tabbar-pastille {
+  position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: 0;
+  border-radius: 999px; pointer-events: none;
+  background: rgba(0, 0, 0, .075);
+  transition: transform .55s var(--ressort), width .55s var(--ressort);
+}
+[data-mode="sombre"] .tabbar-pastille { background: rgba(255, 255, 255, .13); }
+.tabbar-pastille.sans-anim { transition: none; }
+
+/* --- Barre réduite pendant le défilement vers le bas : icônes seules --- */
+.tabbar-reduite .views > .toolbar.tabbar-capsule { height: 50px; max-width: 290px; }
+.tabbar-reduite .tabbar-capsule .tabbar-label { opacity: 0; max-height: 0; }
+.tabbar-reduite .tabbar-capsule .tab-link .icone-trait, .tabbar-reduite .tabbar-capsule .tab-link .icone-pleine { width: 24px; height: 24px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .views > .toolbar.tabbar-capsule, .tabbar-pastille, .tabbar-capsule .tabbar-label, .tabbar-capsule .tab-link svg { transition: none !important; }
+}
+
+/* --- Place à laisser en bas des pages, et éléments flottants au-dessus de la capsule --- */
+.views > .view .page-onglet > .page-content { padding-bottom: calc(var(--capsule-espace) + 20px); }
+.avec-minuteur .views > .view .page-onglet > .page-content { padding-bottom: calc(var(--capsule-espace) + 116px); }
+.minuteur { bottom: calc(var(--capsule-espace) + 10px); left: 16px; right: 16px; max-width: 520px; margin: 0 auto; }
+.toast-app { bottom: calc(var(--capsule-espace) + 16px); }
+.bulle-coach { bottom: calc(var(--capsule-espace) + 12px); }
+
+/* --- Bouton rond de profil --- */
+.bouton-profil {
+  width: 34px; height: 34px; flex: none; padding: 0; border: 0; border-radius: 50%; overflow: hidden; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent)); color: #fff;
+}
+.avatar-profil { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.avatar-profil img, .profil-entete .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-profil .initiales { font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+.avatar-profil .icone-pleine { width: 26px; height: 26px; margin-top: 6px; }
+/* Grand bouton aligné avec le grand titre ; petit bouton dans la barre repliée.
+   Framework7 donne l'avancement du repli (0 → 1) dans --f7-navbar-large-collapse-progress. */
+.bouton-profil-grand { position: absolute; right: var(--f7-navbar-large-title-padding-right, 16px); bottom: 8px; width: 36px; height: 36px; opacity: calc(1 - var(--f7-navbar-large-collapse-progress, 0)); }
+.bouton-profil-petit { width: 30px; height: 30px; opacity: var(--f7-navbar-large-collapse-progress, 0); }
+.bouton-profil-petit .initiales { font-size: 12px; }
+.navbar-large:not(.navbar-large-collapsed) .bouton-profil-petit { pointer-events: none; }
+.navbar-large-collapsed .bouton-profil-grand { pointer-events: none; }
+.navbar .right { margin-right: 0; }
+/* Le petit indicateur de synchronisation se décale pour laisser la place au bouton */
+.etats-app { right: calc(var(--marge) + 42px); }
+
+/* Grand écran : le grand titre et le bouton s'alignent sur le contenu centré (plus de titre collé à gauche) */
+@media (min-width: 800px) {
+  .navbar-large { --f7-navbar-large-title-padding-left: calc((100vw - 760px) / 2 + var(--marge)); --f7-navbar-large-title-padding-right: calc((100vw - 760px) / 2 + var(--marge)); }
+  .navbar-large .navbar-inner { padding-left: calc((100vw - 760px) / 2); padding-right: calc((100vw - 760px) / 2 + 8px); }
+}
+
+/* --- Profil dans une feuille plein écran --- */
+.feuille-profil .feuille-barre-collante {
+  position: sticky; top: 0; z-index: 6; margin: 0 calc(-1 * var(--marge));
+  padding-left: var(--marge); padding-right: var(--marge);
+  background: color-mix(in srgb, var(--fond-feuille) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+}
+.feuille-profil .ecran { padding: 0; max-width: none; }
+.profil-entete .avatar { border: 0; padding: 0; overflow: hidden; cursor: pointer; }
+.profil-entete .avatar .initiales { font-size: 2.3rem; font-weight: 600; }
+.profil-entete .avatar .icone-pleine { width: 60px; height: 60px; margin-top: 18px; }
+.lien-photo { border: 0; background: none; color: var(--accent-fort); font: inherit; font-size: .882rem; min-height: 32px; padding: 4px 10px; cursor: pointer; }
+.profil-entete .profil-nom { margin-top: 2px; }
+
+/* =====================================================================
+   APP iPHONE (Capacitor) — v3.5
+   html.app-native est ajouté par js/natif.js dans l'app de l'App Store.
+   ===================================================================== */
+html:not(.app-native) .seulement-natif { display: none !important; }
+html.app-native .seulement-web { display: none !important; }
+#notif-jours { margin-top: 8px; }
+#notif-jours .puce { min-width: 40px; justify-content: center; }
+.input-heure { width: auto; min-width: 84px; text-align: right; }
+.page-legale { line-height: 1.5; }
+.page-legale h2 { font-size: 1.05rem; margin: 1.2em 0 .4em; }
+.page-legale p, .page-legale li { color: var(--texte-2, inherit); }
+.page-legale ul { padding-left: 1.2em; }

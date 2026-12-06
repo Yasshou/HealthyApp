@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon Plan Repas · 5 styles à comparer</title>
+<!--
+  PAGE DE DÉMONSTRATION (étape 13 ter) — elle ne fait pas partie de l'app.
+  Elle montre l'accueil et l'écran de séance dans 5 styles, en clair et en sombre,
+  avec des données d'exemple. Les polices viennent de Google Fonts (connexion
+  nécessaire pour cette page seulement ; dans l'app, la police choisie sera
+  embarquée pour marcher hors ligne).
+  La carte des muscles est la vraie (js/corps.js).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;600;700&family=Outfit:wght@400;600;800&family=Poppins:wght@400;600;800&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Page de présentation (neutre, pour ne pas influencer le choix) ---------- */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e9e9e6; color: #222; }
+  header.page { padding: 20px 16px 8px; max-width: 1400px; margin: 0 auto; }
+  header.page h1 { margin: 0 0 6px; font-size: 1.5rem; }
+  header.page p { margin: 0 0 6px; color: #555; max-width: 760px; }
+  .commandes { position: sticky; top: 0; z-index: 5; background: #e9e9e6; border-bottom: 1px solid #d0d0cb; padding: 10px 16px; display: flex; gap: 10px 18px; flex-wrap: wrap; justify-content: center; }
+  .groupe { display: inline-flex; border: 1px solid #bbb; border-radius: 10px; overflow: hidden; background: #fff; }
+  .groupe button { border: 0; background: transparent; padding: 9px 14px; font: inherit; font-size: .9rem; cursor: pointer; min-height: 40px; }
+  .groupe button[aria-pressed="true"] { background: #222; color: #fff; }
+  main { max-width: 1400px; margin: 0 auto; padding: 12px 10px 40px; }
+
+  /* Mode « Par style » : un bloc par style */
+  .bloc-style { background: #fff; border-radius: 14px; padding: 16px; margin: 14px 0; }
+  .bloc-style h2 { margin: 0; font-size: 1.25rem; }
+  .humeur { margin: 4px 0 10px; color: #444; font-style: italic; }
+  .fiche { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: .85rem; color: #444; margin-bottom: 12px; }
+  .pastille { display: inline-flex; align-items: center; gap: 6px; }
+  .pastille i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.15); display: inline-block; }
+  .pastille code { font-size: .82rem; }
+  .rangee { display: flex; gap: 18px; overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x mandatory; }
+  .colonne { flex-shrink: 0; scroll-snap-align: start; }
+  .colonne > small { display: block; text-align: center; color: #666; margin-bottom: 6px; font-size: .8rem; }
+  .bloc-comparaison { background: #fff; border-radius: 14px; padding: 16px; }
+
+  /* ====================================================================
+     LE TÉLÉPHONE : tout ce qui est dedans utilise les variables du style
+     ==================================================================== */
+  .tel {
+    width: 300px; height: 640px; border-radius: 34px; border: 8px solid #111; overflow: hidden;
+    background: var(--fond); color: var(--texte); font-family: var(--police); position: relative;
+    display: flex; flex-direction: column;
+  }
+  .tel .defile { flex: 1; overflow-y: auto; padding: 10px 12px 12px; scrollbar-width: none; }
+  .tel .defile::-webkit-scrollbar { display: none; }
+  .tel .haut { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 4px; font-size: .72rem; font-weight: 600; }
+  .tel h3 { font-family: var(--police-titre); font-weight: var(--poids-titre); text-transform: var(--casse-titre); letter-spacing: var(--espace-titre); margin: 0; font-size: 1rem; }
+  .gros { font-family: var(--police-chiffres); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+  .carte { background: var(--carte); border-radius: var(--rayon); padding: 12px; margin-bottom: 10px; border: var(--bord-carte); }
+  .ligne-titre { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .ligne-titre small { color: var(--doux); font-size: .72rem; }
+  .petit-btn { border: 1.5px solid var(--texte); background: transparent; color: var(--texte); border-radius: var(--rayon-btn); font: inherit; font-size: .72rem; font-weight: 700; padding: 4px 9px; }
+
+  /* Jauge des calories */
+  .jauge { position: relative; width: 150px; height: 134px; margin: 0 auto; }
+  .jauge svg { width: 150px; height: 150px; }
+  .jauge circle { fill: none; stroke-width: 12; stroke-linecap: var(--bout-jauge); }
+  .jauge .fond-j { stroke: var(--piste); }
+  .jauge .plein-j { stroke: var(--jauge); }
+  .jauge .centre { position: absolute; inset: 0 0 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .jauge .centre .gros { font-size: 2.1rem; line-height: 1; }
+  .jauge .centre span { font-size: .7rem; color: var(--doux); }
+  .reste { text-align: center; font-size: .78rem; color: var(--doux); margin: 0 0 8px; }
+  .reste b { color: var(--texte); font-size: .95rem; }
+  .macro { margin-top: 6px; font-size: .74rem; }
+  .macro .l { display: flex; justify-content: space-between; }
+  .macro .l b { font-family: var(--police-chiffres); font-size: .9rem; }
+  .barre { height: 8px; border-radius: var(--rayon-barre); background: var(--piste); overflow: hidden; margin-top: 3px; }
+  .barre > div { height: 100%; border-radius: var(--rayon-barre); }
+
+  /* Carte des muscles */
+  .corps-zone { display: flex; gap: 10px; align-items: center; }
+  .corps-zone svg { width: 108px; height: auto; flex-shrink: 0; }
+  .corps-base { fill: var(--silhouette); }
+  .corps-muscle { fill: var(--f1); stroke: var(--carte); stroke-width: 1; }
+  .corps-legende { display: none; }
+  .legende { font-size: .68rem; color: var(--doux); display: grid; gap: 4px; }
+  .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .prets { font-size: .76rem; margin: 8px 0 0; }
+
+  /* Séance du jour */
+  .seance-jour { background: var(--seance-fond); color: var(--seance-texte); }
+  .seance-jour small { color: inherit; opacity: .8; }
+  .seance-jour .nom { font-family: var(--police-titre); font-weight: var(--poids-titre); text-transform: var(--casse-titre); font-size: 1.3rem; line-height: 1.1; margin: 4px 0 2px; }
+  .btn-cta { display: block; width: 100%; border: 0; border-radius: var(--rayon-btn); background: var(--cta); color: var(--cta-texte); font-family: var(--police-titre); font-weight: 800; text-transform: var(--casse-titre); letter-spacing: var(--espace-titre); font-size: 1rem; padding: 12px; margin-top: 10px; }
+
+  /* Bulle de la mascotte */
+  .bulle { display: flex; gap: 8px; align-items: center; font-size: .72rem; background: var(--carte); border-radius: var(--rayon); padding: 8px 10px; border: var(--bord-carte); }
+  .bulle .mascotte { width: 30px; height: 30px; border-radius: 50%; background: var(--piste); display: grid; place-items: center; font-size: 1rem; flex-shrink: 0; }
+
+  /* Barre de navigation */
+  .nav { display: flex; justify-content: space-around; background: var(--carte); border-top: 1px solid var(--trait); padding: 6px 0 10px; font-size: .6rem; color: var(--doux); }
+  .nav span { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .nav span b { font-size: 1rem; font-weight: 400; }
+  .nav .actif { color: var(--nav-actif); font-weight: 700; }
+
+  /* Écran de séance */
+  .entete-seance { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .chrono { font-family: var(--police-chiffres); font-weight: 800; font-size: 1.35rem; }
+  .terminer { border: 0; background: var(--cta); color: var(--cta-texte); border-radius: var(--rayon-btn); font: inherit; font-weight: 700; font-size: .75rem; padding: 7px 11px; }
+  .repos { display: flex; align-items: center; gap: 10px; background: var(--repos-fond); color: var(--repos-texte); border-radius: var(--rayon); padding: 10px 12px; margin-bottom: 10px; }
+  .repos .gros { font-size: 1.7rem; line-height: 1; }
+  .repos small { font-size: .7rem; opacity: .85; display: block; }
+  .repos .barre { flex: 1; background: rgba(255,255,255,.25); }
+  .repos .barre > div { background: currentColor; }
+  .exo-nom { font-family: var(--police-titre); font-weight: var(--poids-titre); text-transform: var(--casse-titre); font-size: 1rem; margin: 0 0 2px; }
+  .exo-sous { font-size: .7rem; color: var(--doux); margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+  th { font-size: .62rem; color: var(--doux); font-weight: 600; text-transform: uppercase; text-align: center; padding: 3px 0; }
+  td { text-align: center; padding: 4px 2px; }
+  td .champ { display: inline-block; min-width: 40px; padding: 4px 0; border-radius: 6px; background: var(--champ); font-family: var(--police-chiffres); font-weight: 700; }
+  tr.fait td .champ { background: transparent; }
+  tr.fait { background: var(--fait-fond); }
+  .coche { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--trait); font-weight: 800; font-size: .8rem; }
+  tr.fait .coche { background: var(--valide); border-color: var(--valide); color: var(--valide-texte); }
+  .prec { color: var(--doux); font-size: .68rem; }
+  .suivant { display: flex; justify-content: space-between; align-items: center; font-size: .78rem; }
+  .suivant small { color: var(--doux); display: block; font-size: .66rem; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>5 styles pour Mon Plan Repas</h1>
+  <p>Mêmes écrans, mêmes données d’exemple, 5 habillages. Les couleurs des macros sont les mêmes partout : <b style="color:#3D6BFF">protéines</b>, <b style="color:#E0A100">lipides</b>, <b style="color:#16A394">glucides</b>. Fais défiler chaque téléphone pour voir tout l’écran.</p>
+  <p>Ensuite, dis-moi simplement le numéro du style choisi (ou « le 2 mais avec la police du 4 », etc.).</p>
+</header>
+
+<div class="commandes">
+  <div class="groupe" role="group" aria-label="Affichage">
+    <button data-affichage="style" aria-pressed="true">Par style</button>
+    <button data-affichage="accueil" aria-pressed="false">Comparer l’accueil</button>
+    <button data-affichage="seance" aria-pressed="false">Comparer la séance</button>
+  </div>
+  <div class="groupe" role="group" aria-label="Mode">
+    <button data-mode="clair" aria-pressed="true">☀️ Clair</button>
+    <button data-mode="sombre" aria-pressed="false">🌙 Sombre</button>
+    <button data-mode="deux" aria-pressed="false">Les deux</button>
+  </div>
+</div>
+
+<main id="contenu"></main>
+
+<script src="js/corps.js"></script>
+<script>
+/* =====================================================================
+   LES 5 STYLES
+   Chaque style a deux jeux de couleurs (clair / sombre). Les couleurs
+   P / L / G et la logique sont les mêmes partout.
+   ===================================================================== */
+const MACROS = {
+  clair:  { p: '#3D6BFF', l: '#E0A100', g: '#16A394' },
+  sombre: { p: '#7A9BFF', l: '#FFC83D', g: '#3CD4C2' }
+};
+
+const STYLES = [
+  {
+    num: 1, nom: 'Énergie',
+    humeur: 'Frais et motivant : un bleu électrique pour l’élan, du corail pour passer à l’action.',
+    police: 'Sora', policeTexte: '"Sora", sans-serif',
+    palette: { 'Bleu électrique': '#2F5BFF', 'Corail': '#FF6B5B', 'Marine': '#0F1A3D' },
+    forme: { rayon: '20px', rayonBtn: '14px', rayonBarre: '99px', bout: 'round', casse: 'none', espace: '0', poids: 800, bord: 'none' },
+    clair: { fond: '#EEF2FF', carte: '#FFFFFF', texte: '#0F1A3D', doux: '#5B6890', piste: '#E1E7FA', trait: '#D5DCF2', champ: '#EEF2FF', silhouette: '#E6EBFA',
+      jauge: '#2F5BFF', cta: '#FF6B5B', ctaTexte: '#FFFFFF', seanceFond: '#2F5BFF', seanceTexte: '#FFFFFF', navActif: '#2F5BFF',
+      reposFond: '#0F1A3D', reposTexte: '#FFFFFF', faitFond: '#EEF2FF', valide: '#2F5BFF', valideTexte: '#FFFFFF',
+      f: ['#D3DBF5', '#FFC9C1', '#FF8C7D', '#E5392A'] },
+    sombre: { fond: '#0B1430', carte: '#16224A', texte: '#F1F4FF', doux: '#9AA6CC', piste: '#24325F', trait: '#2C3B6E', champ: '#0F1A3D', silhouette: '#1D2A55',
+      jauge: '#5B7FFF', cta: '#FF6B5B', ctaTexte: '#FFFFFF', seanceFond: '#2F5BFF', seanceTexte: '#FFFFFF', navActif: '#7B97FF',
+      reposFond: '#FF6B5B', reposTexte: '#FFFFFF', faitFond: '#1D2A55', valide: '#5B7FFF', valideTexte: '#FFFFFF',
+      f: ['#2C3B6E', '#8A4A55', '#E0705F', '#FF5A47'] }
+  },
+  {
+    num: 2, nom: 'Salle de boxe',
+    humeur: 'Brut et sérieux comme un ring : anthracite, rouge vif, gros titres serrés en majuscules.',
+    police: 'Barlow Condensed (titres) + Inter (texte)', policeTexte: '"Inter", sans-serif', policeTitre: '"Barlow Condensed", sans-serif',
+    palette: { 'Anthracite': '#1C1C22', 'Rouge': '#E63946', 'Blanc': '#FFFFFF' },
+    forme: { rayon: '4px', rayonBtn: '3px', rayonBarre: '0', bout: 'butt', casse: 'uppercase', espace: '.04em', poids: 800, bord: 'none' },
+    clair: { fond: '#EDEDEF', carte: '#FFFFFF', texte: '#1C1C22', doux: '#62626C', piste: '#E2E2E6', trait: '#D4D4DA', champ: '#F1F1F3', silhouette: '#E6E6EA',
+      jauge: '#E63946', cta: '#E63946', ctaTexte: '#FFFFFF', seanceFond: '#1C1C22', seanceTexte: '#FFFFFF', navActif: '#E63946',
+      reposFond: '#1C1C22', reposTexte: '#FFFFFF', faitFond: '#F4F4F6', valide: '#1C1C22', valideTexte: '#FFFFFF',
+      f: ['#D6D6DC', '#F4B4B9', '#EC6D77', '#C1121F'] },
+    sombre: { fond: '#111114', carte: '#1C1C22', texte: '#FFFFFF', doux: '#A0A0AA', piste: '#2C2C35', trait: '#33333D', champ: '#26262E', silhouette: '#26262E',
+      jauge: '#E63946', cta: '#E63946', ctaTexte: '#FFFFFF', seanceFond: '#E63946', seanceTexte: '#FFFFFF', navActif: '#FF5A66',
+      reposFond: '#FFFFFF', reposTexte: '#1C1C22', faitFond: '#24242B', valide: '#E63946', valideTexte: '#FFFFFF',
+      f: ['#34343E', '#7A2E35', '#D2434F', '#FF3344'] }
+  },
+  {
+    num: 3, nom: 'Orange sport',
+    humeur: 'Dynamique et lisible : un orange qui claque sur un bleu nuit sportif, sans fioritures.',
+    police: 'Outfit', policeTexte: '"Outfit", sans-serif',
+    palette: { 'Orange': '#FF5A1F', 'Bleu nuit': '#14213D', 'Gris clair': '#F2F3F5' },
+    forme: { rayon: '14px', rayonBtn: '12px', rayonBarre: '99px', bout: 'round', casse: 'none', espace: '0', poids: 800, bord: 'none' },
+    clair: { fond: '#F2F3F5', carte: '#FFFFFF', texte: '#14213D', doux: '#5E6880', piste: '#E4E7EE', trait: '#DADEE6', champ: '#F2F3F5', silhouette: '#E7E9EF',
+      jauge: '#FF5A1F', cta: '#FF5A1F', ctaTexte: '#FFFFFF', seanceFond: '#14213D', seanceTexte: '#FFFFFF', navActif: '#FF5A1F',
+      reposFond: '#14213D', reposTexte: '#FFFFFF', faitFond: '#FFF1EB', valide: '#FF5A1F', valideTexte: '#FFFFFF',
+      f: ['#D9DDE6', '#FFD0BD', '#FF9468', '#D93A06'] },
+    sombre: { fond: '#0A1224', carte: '#14213D', texte: '#F2F3F5', doux: '#98A3BC', piste: '#22304F', trait: '#2A395C', champ: '#0F1930', silhouette: '#1C2A48',
+      jauge: '#FF6A33', cta: '#FF5A1F', ctaTexte: '#FFFFFF', seanceFond: '#FF5A1F', seanceTexte: '#FFFFFF', navActif: '#FF7A45',
+      reposFond: '#F2F3F5', reposTexte: '#14213D', faitFond: '#1C2A48', valide: '#FF5A1F', valideTexte: '#FFFFFF',
+      f: ['#2A395C', '#7D4632', '#E5703E', '#FF5A1F'] }
+  },
+  {
+    num: 4, nom: 'Jaune pro',
+    humeur: 'Matériel de pro : noir mat et jaune signalisation, précis et sans détour.',
+    police: 'Archivo', policeTexte: '"Archivo", sans-serif',
+    palette: { 'Noir': '#101010', 'Jaune': '#FFD400', 'Graphite': '#2A2A2A' },
+    forme: { rayon: '8px', rayonBtn: '6px', rayonBarre: '2px', bout: 'butt', casse: 'none', espace: '-.01em', poids: 900, bord: 'none' },
+    clair: { fond: '#F3F3EF', carte: '#FFFFFF', texte: '#101010', doux: '#5C5C58', piste: '#E6E6E0', trait: '#D8D8D2', champ: '#F3F3EF', silhouette: '#E9E9E4',
+      jauge: '#101010', cta: '#FFD400', ctaTexte: '#101010', seanceFond: '#101010', seanceTexte: '#FFD400', navActif: '#101010',
+      reposFond: '#FFD400', reposTexte: '#101010', faitFond: '#FFF8CC', valide: '#101010', valideTexte: '#FFD400',
+      f: ['#DCDCD6', '#FFE98A', '#FFB400', '#E04A00'] },
+    sombre: { fond: '#101010', carte: '#1E1E1E', texte: '#F5F5F0', doux: '#A3A39C', piste: '#2A2A2A', trait: '#333333', champ: '#2A2A2A', silhouette: '#262626',
+      jauge: '#FFD400', cta: '#FFD400', ctaTexte: '#101010', seanceFond: '#FFD400', seanceTexte: '#101010', navActif: '#FFD400',
+      reposFond: '#FFD400', reposTexte: '#101010', faitFond: '#2A2A2A', valide: '#FFD400', valideTexte: '#101010',
+      f: ['#383838', '#8C7A1E', '#FFB400', '#FF5A1F'] }
+  },
+  {
+    num: 5, nom: 'Pop',
+    humeur: 'Joyeux et bienveillant : turquoise et rose vif, formes rondes, pour donner envie tous les jours.',
+    police: 'Poppins', policeTexte: '"Poppins", sans-serif',
+    palette: { 'Turquoise': '#00B8A9', 'Rose': '#FF4F79', 'Bleu profond': '#1B2A4A' },
+    forme: { rayon: '22px', rayonBtn: '99px', rayonBarre: '99px', bout: 'round', casse: 'none', espace: '0', poids: 800, bord: '2px solid var(--trait)' },
+    clair: { fond: '#F2FAF9', carte: '#FFFFFF', texte: '#1B2A4A', doux: '#5D6B86', piste: '#E0F1EF', trait: '#D3E8E6', champ: '#F2FAF9', silhouette: '#E4F2F0',
+      jauge: '#00B8A9', cta: '#FF4F79', ctaTexte: '#FFFFFF', seanceFond: '#1B2A4A', seanceTexte: '#FFFFFF', navActif: '#00A396',
+      reposFond: '#00B8A9', reposTexte: '#FFFFFF', faitFond: '#E6F7F5', valide: '#00B8A9', valideTexte: '#FFFFFF',
+      f: ['#D2E3E6', '#FFC6D3', '#FF8BA7', '#E8245A'] },
+    sombre: { fond: '#101A30', carte: '#1B2A4A', texte: '#F3F8FF', doux: '#9DABC8', piste: '#263A60', trait: '#2C4269', champ: '#14213B', silhouette: '#22355A',
+      jauge: '#00CDBB', cta: '#FF4F79', ctaTexte: '#FFFFFF', seanceFond: '#00B8A9', seanceTexte: '#0C1A2E', navActif: '#00CDBB',
+      reposFond: '#FF4F79', reposTexte: '#FFFFFF', faitFond: '#22355A', valide: '#00CDBB', valideTexte: '#0C1A2E',
+      f: ['#2C4269', '#7A3A5A', '#E86A8C', '#FF4F79'] }
+  }
+];
+
+/* ---------- Données d'exemple (identiques pour les 5 styles) ---------- */
+const EX = { kcal: 1540, objectif: 2000, p: [112, 140], l: [48, 65], g: [160, 210] };
+// Fatigue d'exemple : palier 1 à 4 par muscle
+const FATIGUE = { pectoraux: 4, triceps: 3, 'epaules-avant': 3, 'epaules-cote': 2, abdos: 2, biceps: 1, quadriceps: 1 };
+
+/** Variables CSS d'un style dans un mode */
+function variables(s, mode) {
+  const c = s[mode], f = s.forme, m = MACROS[mode];
+  const v = {
+    '--fond': c.fond, '--carte': c.carte, '--texte': c.texte, '--doux': c.doux, '--piste': c.piste, '--trait': c.trait,
+    '--champ': c.champ, '--silhouette': c.silhouette, '--jauge': c.jauge, '--cta': c.cta, '--cta-texte': c.ctaTexte,
+    '--seance-fond': c.seanceFond, '--seance-texte': c.seanceTexte, '--nav-actif': c.navActif,
+    '--repos-fond': c.reposFond, '--repos-texte': c.reposTexte, '--fait-fond': c.faitFond, '--valide': c.valide, '--valide-texte': c.valideTexte,
+    '--f1': c.f[0], '--f2': c.f[1], '--f3': c.f[2], '--f4': c.f[3],
+    '--c-p': m.p, '--c-l': m.l, '--c-g': m.g,
+    '--police': s.policeTexte, '--police-titre': s.policeTitre || s.policeTexte, '--police-chiffres': s.policeTitre || s.policeTexte,
+    '--rayon': f.rayon, '--rayon-btn': f.rayonBtn, '--rayon-barre': f.rayonBarre, '--bout-jauge': f.bout,
+    '--casse-titre': f.casse, '--espace-titre': f.espace, '--poids-titre': f.poids, '--bord-carte': f.bord
+  };
+  // Guillemets simples : la valeur va dans un attribut style="…"
+  return Object.entries(v).map(([k, x]) => `${k}:${String(x).replace(/"/g, "'")}`).join(';');
+}
+
+const nav = (actif) => `<div class="nav">${[['🏠', 'Accueil'], ['🥗', 'Nutrition'], ['🏋️', 'Muscu'], ['📈', 'Progrès'], ['👤', 'Profil']]
+  .map(([i, n]) => `<span class="${n === actif ? 'actif' : ''}"><b>${i}</b>${n}</span>`).join('')}</div>`;
+const barreHaut = '<div class="haut"><span>9:41</span><span>▮▮▮ 100 %</span></div>';
+
+/* ---------- Écran d'accueil ---------- */
+function telAccueil(s, mode) {
+  const R = 52, TOUR = 2 * Math.PI * R, ARC = TOUR * 0.75, plein = (EX.kcal / EX.objectif) * ARC;
+  const macro = (nom, [v, o], cle) => `<div class="macro"><div class="l"><span>${nom}</span><span><b>${v}</b> / ${o} g</span></div>
+    <div class="barre"><div style="width:${(v / o) * 100}%;background:var(--c-${cle})"></div></div></div>`;
+  const couleurs = {};
+  for (const [m, p] of Object.entries(FATIGUE)) couleurs[m] = `var(--f${p})`;
+  return `<div class="tel" style="${variables(s, mode)}">${barreHaut}<div class="defile">
+    <div class="carte">
+      <div class="ligne-titre"><h3>Aujourd’hui</h3><small>Samedi 5 déc.</small></div>
+      <div class="jauge"><svg viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="${R}" class="fond-j" stroke-dasharray="${ARC} ${TOUR}" transform="rotate(135 60 60)"/>
+        <circle cx="60" cy="60" r="${R}" class="plein-j" stroke-dasharray="${plein} ${TOUR}" transform="rotate(135 60 60)"/></svg>
+        <div class="centre"><span class="gros">1 540</span><span>sur 2 000 kcal</span></div></div>
+      <p class="reste">Reste <b>460 kcal</b></p>
+      ${macro('Protéines', EX.p, 'p')}${macro('Lipides', EX.l, 'l')}${macro('Glucides', EX.g, 'g')}
+    </div>
+    <div class="carte">
+      <div class="ligne-titre"><h3>Fatigue des muscles</h3><button class="petit-btn">↻ Dos</button></div>
+      <div class="corps-zone">${Corps.svg({ couleurs, vue: 'face', titre: 'Fatigue des muscles' })}
+        <div class="legende">
+          <span><i style="background:var(--f4)"></i>80-100 %</span><span><i style="background:var(--f3)"></i>50-80 %</span>
+          <span><i style="background:var(--f2)"></i>20-50 %</span><span><i style="background:var(--f1)"></i>0-20 %</span>
+        </div></div>
+      <p class="prets"><b>Muscles prêts aujourd’hui :</b> jambes, dos, biceps, abdos</p>
+    </div>
+    <div class="carte seance-jour">
+      <small>Séance du jour · Jour 3</small>
+      <div class="nom">Jambes &amp; fessiers</div>
+      <small>6 exercices · environ 55 min</small>
+      <button class="btn-cta">▶ Commencer</button>
+    </div>
+    <div class="bulle"><span class="mascotte">🥝</span><span><b>Kiwi</b> Tes jambes sont reposées : parfait pour la séance du jour !</span></div>
+  </div>${nav('Accueil')}</div>`;
+}
+
+/* ---------- Écran de séance ---------- */
+function telSeance(s, mode) {
+  const lignes = [
+    ['1', '60 × 10', '62,5', '10', true], ['2', '60 × 9', '62,5', '9', true], ['3', '60 × 8', '62,5', '8', false], ['4', '55 × 10', '57,5', '10', false]
+  ].map(([n, prec, kg, reps, fait]) => `<tr class="${fait ? 'fait' : ''}"><td><b>${n}</b></td><td class="prec">${prec}</td>
+    <td><span class="champ">${kg}</span></td><td><span class="champ">${reps}</span></td><td><span class="coche">${fait ? '✓' : ''}</span></td></tr>`).join('');
+  return `<div class="tel" style="${variables(s, mode)}">${barreHaut}<div class="defile">
+    <div class="entete-seance"><div><h3>Push · Pecs</h3><small style="color:var(--doux);font-size:.7rem">2 / 5 exercices</small></div>
+      <span class="chrono">32:14</span><button class="terminer">Terminer</button></div>
+    <div class="repos"><div><small>Repos</small><span class="gros">1:24</span></div><div class="barre"><div style="width:55%"></div></div><span style="font-size:.75rem;font-weight:700">+30 s</span></div>
+    <div class="carte">
+      <p class="exo-nom">Développé couché (barre)</p>
+      <div class="exo-sous">Pectoraux · triceps, épaules avant · repos 2 min</div>
+      <table><thead><tr><th>Série</th><th>Précédent</th><th>kg</th><th>Reps</th><th>✓</th></tr></thead><tbody>${lignes}</tbody></table>
+    </div>
+    <div class="carte suivant"><div><small>Exercice suivant</small><b>Développé incliné (haltères)</b></div><span>3 × 10</span></div>
+    <div class="carte suivant"><div><small>Puis</small><b>Dips</b></div><span>3 × 8</span></div>
+  </div>${nav('Muscu')}</div>`;
+}
+
+/* ---------- Mise en page ---------- */
+let affichage = 'style', mode = 'clair';
+const modes = () => (mode === 'deux' ? ['clair', 'sombre'] : [mode]);
+const nomMode = (m) => (m === 'clair' ? 'clair' : 'sombre');
+
+function ficheStyle(s) {
+  return `<div class="fiche">${Object.entries(s.palette).map(([n, h]) => `<span class="pastille"><i style="background:${h}"></i>${n} <code>${h}</code></span>`).join('')}
+    <span>· Police : <b>${s.police}</b></span></div>`;
+}
+
+function afficher() {
+  const el = document.getElementById('contenu');
+  if (affichage === 'style') {
+    el.innerHTML = STYLES.map((s) => `<section class="bloc-style">
+      <h2>${s.num}. ${s.nom}</h2><p class="humeur">${s.humeur}</p>${ficheStyle(s)}
+      <div class="rangee">${modes().map((m) => `
+        <div class="colonne"><small>Accueil · ${nomMode(m)}</small>${telAccueil(s, m)}</div>
+        <div class="colonne"><small>Séance · ${nomMode(m)}</small>${telSeance(s, m)}</div>`).join('')}</div>
+    </section>`).join('');
+  } else {
+    const fn = affichage === 'accueil' ? telAccueil : telSeance;
+    el.innerHTML = modes().map((m) => `<section class="bloc-comparaison" style="margin:14px 0">
+      <h2 style="margin:0 0 10px;font-size:1.1rem">${affichage === 'accueil' ? 'Accueil' : 'Séance'} · ${nomMode(m)}</h2>
+      <div class="rangee">${STYLES.map((s) => `<div class="colonne"><small><b>${s.num}. ${s.nom}</b></small>${fn(s, m)}</div>`).join('')}</div></section>`).join('');
+  }
+}
+
+document.querySelector('.commandes').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.affichage) affichage = b.dataset.affichage;
+  if (b.dataset.mode) mode = b.dataset.mode;
+  b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  afficher();
+});
+afficher();
+</script>
+</body>
+</html>

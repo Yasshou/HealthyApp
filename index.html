@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mon Plan Repas</title>
+  <meta name="description" content="Nutrition halal et musculation : menus, séances, progrès. Fonctionne hors ligne.">
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Plan Repas">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Framework7 (composants iOS, licence MIT) : inclus dans le projet pour marcher hors ligne -->
+  <link rel="stylesheet" href="vendor/framework7/framework7-bundle.min.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/ios.css">
+  <script>
+    /* Applique l'accent et le mode choisis AVANT l'affichage (évite un éclair de mauvaises couleurs). */
+    try {
+      const t = JSON.parse(localStorage.getItem('mpr_theme') || '{}');
+      const sombre = t.theme === 'dark' || (t.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      const html = document.documentElement;
+      html.dataset.style = t.style || 'boxe';
+      html.dataset.mode = sombre ? 'sombre' : 'clair';
+      html.classList.add('ios');
+      html.classList.toggle('dark', sombre);
+    } catch (e) { /* premier lancement : valeurs par défaut */ }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- États discrets (synchronisation, hors ligne), en haut à droite -->
+    <div class="etats-app">
+      <span id="indicateur-sync" class="indicateur-sync" hidden role="status"></span>
+      <span id="hors-ligne" class="pastille-hl" hidden>Hors ligne</span>
+    </div>
+
+    <div class="views tabs safe-areas">
+      <!-- ===== Barre d'onglets : capsule flottante et translucide (comme Apple Music sur iOS 26) =====
+           La pastille glisse derrière l'onglet actif (js/ios.js) ; la barre se réduit quand on fait défiler. -->
+      <div class="toolbar toolbar-bottom tabbar tabbar-icons tabbar-capsule" role="tablist" aria-label="Navigation">
+        <div class="toolbar-inner">
+        <span class="tabbar-pastille" aria-hidden="true"></span>
+        <a href="#vue-accueil" class="tab-link tab-link-active" data-ecran="ecran-accueil" aria-label="Accueil"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.2 12 3.5l8.5 6.7"/><path d="M5.5 8.8V19.5a1 1 0 0 0 1 1H10v-5.5h4v5.5h3.5a1 1 0 0 0 1-1V8.8"/></svg><svg class="icone-pleine" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.9a1 1 0 0 0-1.2 0L2.8 9.6a1 1 0 0 0 .6 1.8h1.1v8.1A1.9 1.9 0 0 0 6.4 21.4H10v-5.9h4v5.9h3.6a1.9 1.9 0 0 0 1.9-1.9v-8.1h1.1a1 1 0 0 0 .6-1.8Z"/></svg><span class="tabbar-label">Accueil</span></a>
+        <a href="#vue-nutrition" class="tab-link" data-ecran="ecran-nutrition" aria-label="Nutrition"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v17"/><path d="M4.2 3.5V8a2.8 2.8 0 0 0 5.6 0V3.5"/><path d="M17 20.5v-17c-2.4 1.3-3.6 3.9-3.6 7.3v2.7H17"/></svg><svg class="icone-pleine" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 3.5a.8.8 0 0 1 1.6 0v4.1h1.1V3.5a.8.8 0 0 1 1.6 0v4.1h1.1V3.5a.8.8 0 0 1 1.6 0V8a3.4 3.4 0 0 1-2.4 3.3v9.2a.9.9 0 0 1-1.8 0v-9.2A3.4 3.4 0 0 1 3.6 8Z"/><path d="M17.9 3.4v17.1a.9.9 0 0 1-1.8 0v-5.9h-2.6a.9.9 0 0 1-.9-.9v-3.3c0-3.6 1.6-6.3 4.4-7.7a.6.6 0 0 1 .9.7Z"/></svg><span class="tabbar-label">Nutrition</span></a>
+        <a href="#vue-muscu" class="tab-link" data-ecran="ecran-muscu" aria-label="Muscu"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="6.5" width="3" height="11" rx="1.2"/><rect x="16.5" y="6.5" width="3" height="11" rx="1.2"/><path d="M2.5 10v4M21.5 10v4M7.5 12h9"/></svg><svg class="icone-pleine" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.8" y="5.8" width="4.4" height="12.4" rx="1.6"/><rect x="15.8" y="5.8" width="4.4" height="12.4" rx="1.6"/><rect x="1.5" y="9.2" width="2.6" height="5.6" rx="1.1"/><rect x="19.9" y="9.2" width="2.6" height="5.6" rx="1.1"/><rect x="8" y="10.8" width="8" height="2.4" rx=".4"/></svg><span class="tabbar-label">Muscu</span></a>
+        <a href="#vue-progres" class="tab-link" data-ecran="ecran-progres" aria-label="Progrès"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5v17h17"/><path d="m7.5 15 3.8-4.2 3 2.8 5.2-6.1"/></svg><svg class="icone-pleine" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 2.6a.9.9 0 0 1 .9.9v16.1h16.1a.9.9 0 0 1 0 1.8h-17a.9.9 0 0 1-.9-.9v-17a.9.9 0 0 1 .9-.9Z"/><path d="M6.6 18V15l4.6-5.1 3 2.8 5.3-6.2V18Z"/></svg><span class="tabbar-label">Progrès</span></a>
+        </div>
+      </div>
+
+    <!-- ===== Onglet Accueil ===== -->
+    <div id="vue-accueil" class="view tab tab-active view-main" data-ecran="ecran-accueil">
+      <div class="page page-onglet" data-name="accueil">
+        <div class="navbar navbar-large navbar-transparent">
+          <div class="navbar-bg"></div>
+          <div class="navbar-inner">
+            <div class="title">Accueil</div>
+            <div class="right"><button type="button" class="bouton-profil bouton-profil-petit" data-ouvrir-profil aria-label="Ouvrir mon profil"><span class="avatar-profil"></span></button></div>
+            <div class="title-large"><div class="title-large-text">Accueil</div><button type="button" class="bouton-profil bouton-profil-grand" data-ouvrir-profil aria-label="Ouvrir mon profil"><span class="avatar-profil"></span></button></div>
+          </div>
+        </div>
+        <div class="page-content">
+            <!-- ================= ACCUEIL ================= -->
+            <section id="ecran-accueil" class="ecran" aria-label="Accueil">
+              <div id="accueil-contenu"></div>
+            </section>
+        </div>
+      </div>
+    </div>
+    <!-- ===== Onglet Nutrition ===== -->
+    <div id="vue-nutrition" class="view tab" data-ecran="ecran-nutrition">
+      <div class="page page-onglet" data-name="nutrition">
+        <div class="navbar navbar-large navbar-transparent">
+          <div class="navbar-bg"></div>
+          <div class="navbar-inner">
+            <div class="title">Nutrition</div>
+            <div class="right"><button type="button" class="bouton-profil bouton-profil-petit" data-ouvrir-profil aria-label="Ouvrir mon profil"><span class="avatar-profil"></span></button></div>
+            <div class="title-large"><div class="title-large-text">Nutrition</div><button type="button" class="bouton-profil bouton-profil-grand" data-ouvrir-profil aria-label="Ouvrir mon profil"><span class="avatar-profil"></span></button></div>
+          </div>
+        </div>
+        <div class="page-content">
+            <!-- ================= NUTRITION ================= -->
+            <section id="ecran-nutrition" class="ecran" aria-label="Nutrition">
+              <!-- Totaux du jour, toujours visibles (sticky) -->
+              <div class="barre-totaux" id="barre-totaux" aria-label="Totaux de la journée"></div>
+
+              <div class="segment sous-onglets" id="sous-nav-nutrition" role="tablist">
+                <button role="tab" data-sous="ecran-menu" aria-checked="true">Menu</button>
+                <button role="tab" data-sous="ecran-produits" aria-checked="false">Mes produits</button>
+                <button role="tab" data-sous="ecran-objectifs" aria-checked="false">Objectifs</button>
+              </div>
+
+              <!-- ----- Menu du jour ----- -->
+              <div id="ecran-menu" class="sous-ecran actif">
+                <div class="choix-menu" id="choix-menu"></div>
+                <div id="sections"></div>
+                <section class="carte total-jour" aria-label="Total de la journée">
+                  <h2 id="titre-total">Total de la journée</h2>
+                  <div class="total-chiffres" id="total-chiffres"></div>
+                  <div id="progressions"></div>
+                  <button class="btn btn-lien" id="btn-csv-menu">Exporter ce menu (CSV)</button>
+                </section>
+              </div>
+
+              <!-- ----- Mes produits ----- -->
+              <div id="ecran-produits" class="sous-ecran">
+                <div id="bandeau-retour" class="bandeau" hidden></div>
+                <p class="titre-groupe">Ajouter un produit du commerce</p>
+                <div class="list list-strong inset list-dividers-ios liste-ios" id="actions-produits">
+                  <ul>
+                    <li><a class="item-link item-content" role="button" tabindex="0" data-action="scanner"><div class="item-media"><span class="pastille-icone"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg></span></div><div class="item-inner"><div class="item-title">Scanner un code-barres</div></div></a></li>
+                    <li><a class="item-link item-content" role="button" tabindex="0" data-action="rechercher"><div class="item-media"><span class="pastille-icone"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span></div><div class="item-inner"><div class="item-title">Rechercher par nom ou marque</div></div></a></li>
+                    <li><a class="item-link item-content" role="button" tabindex="0" data-action="code"><div class="item-media"><span class="pastille-icone"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></span></div><div class="item-inner"><div class="item-title">Taper un code-barres</div></div></a></li>
+                    <li><a class="item-link item-content" role="button" tabindex="0" data-action="main"><div class="item-media"><span class="pastille-icone"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></span></div><div class="item-inner"><div class="item-title">Créer un aliment à la main</div></div></a></li>
+                  </ul>
+                </div>
+                <p class="pied-liste">Données d'<a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (licence ODbL), base collaborative : vérifie-les avant d'enregistrer.</p>
+                <p class="titre-groupe">Mes produits <span id="compteur-produits"></span></p>
+                <div class="recherche-ios" id="zone-filtre-produits" hidden><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="filtre-produits" placeholder="Rechercher dans mes produits" autocomplete="off" aria-label="Rechercher dans mes produits"></div>
+                <div class="list list-strong inset list-dividers-ios liste-ios"><ul id="liste-produits"></ul></div>
+              </div>
+
+              <!-- ----- Objectifs nutrition ----- -->
+              <div id="ecran-objectifs" class="sous-ecran">
+                <p class="titre-groupe">Mes objectifs du jour</p>
+                <form id="form-objectifs" class="list list-strong inset list-dividers-ios liste-ios liste-objectifs">
+                  <ul>
+                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Calories</div><div class="item-after"><input type="number" inputmode="numeric" min="0" step="10" name="kcal" aria-label="Calories (kcal)"><span class="unite">kcal</span></div></div></label></li>
+                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Protéines</div><div class="item-after"><input type="number" inputmode="numeric" min="0" step="1" name="p" aria-label="Protéines (g)"><span class="unite">g</span></div></div></label></li>
+                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Lipides</div><div class="item-after"><input type="number" inputmode="numeric" min="0" step="1" name="l" aria-label="Lipides (g)"><span class="unite">g</span></div></div></label></li>
+                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Glucides</div><div class="item-after"><input type="number" inputmode="numeric" min="0" step="1" name="g" aria-label="Glucides (g)"><span class="unite">g</span></div></div></label></li>
+                    </ul>
+                </form>
+                <p class="pied-liste" id="aide-objectifs"></p>
+                <p class="pied-liste">Calculés depuis ton <a href="#" data-aller="ecran-profil">profil</a> ou réglés à la main ici.</p>
+                <div class="list list-strong inset list-dividers-ios liste-ios">
+                  <ul><li><a class="item-link item-content" role="button" tabindex="0" id="btn-export-csv"><div class="item-inner"><div class="item-title texte-accent">Exporter le menu actif (CSV)</div></div></a></li></ul>
+                </div>
+              </div>
+            </section>
+        </div>
+      </div>
+    </div>
+    <!-- ===== Onglet Musculation ===== -->
+    <div id="vue-muscu" class="view tab" data-ecran="ecran-muscu">
+      <div class="page page-onglet" data-name="muscu">
+        <div class="navbar navbar-large navbar-transparent">
+          <div class="navbar-bg"></div>
+          <div class="navbar-inner">
+            <div class="title">Musculation</div>
+            <div class="right"><button type="button" class="bouton-profil bouton-profil-petit" data-ouvrir-profil aria-label="Ouvrir mon profil"><span class="avatar-profil"></span></button></div>
+            <div class="title-large"><div class="title-large-text">Musculation</div><button type="button" class="bouton-profil bouton-profil-grand" data-ouvrir-profil aria-label="Ouvrir mon profil"><span class="avatar-profil"></span></button></div>
+          </div>
+        </div>
+        <div class="page-content">
+            <!-- ================= MUSCULATION ================= -->
+            <section id="ecran-muscu" class="ecran" aria-label="Musculation">
+              <div id="muscu-contenu"></div>
+            </section>
+        </div>
+      </div>
+    </div>
+    <!-- ===== Onglet Progrès ===== -->
+    <div id="vue-progres" class="view tab" data-ecran="ecran-progres">
+      <div class="page page-onglet" data-name="progres">
+        <div class="navbar navbar-large navbar-transparent">
+          <div class="navbar-bg"></div>
+          <div class="navbar-inner">
+            <div class="title">Progrès</div>
+            <div class="right"><button type="button" class="bouton-profil bouton-profil-petit" data-ouvrir-profil aria-label="Ouvrir mon profil"><span class="avatar-profil"></span></button></div>
+            <div class="title-large"><div class="title-large-text">Progrès</div><button type="button" class="bouton-profil bouton-profil-grand" data-ouvrir-profil aria-label="Ouvrir mon profil"><span class="avatar-profil"></span></button></div>
+          </div>
+        </div>
+        <div class="page-content">
+            <!-- ================= PROGRÈS ================= -->
+            <section id="ecran-progres" class="ecran" aria-label="Progrès">
+              <div id="progres-contenu"></div>
+            </section>
+        </div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- ===== Profil : rangé ici, déplacé dans une feuille plein écran à l'ouverture (bouton rond en haut à droite) ===== -->
+  <div id="reserve-profil" hidden>
+            <section id="ecran-profil" class="ecran" aria-label="Profil">
+              <!-- En-tête façon « Réglages » de l'iPhone : avatar + prénom + niveau -->
+              <div id="profil-entete" class="profil-entete"></div>
+              <!-- Choix de la photo de profil dans la galerie (reste sur ce téléphone) -->
+              <input type="file" id="input-photo-profil" accept="image/*" hidden>
+
+              <form id="form-profil" autocomplete="off" onsubmit="return false">
+                <p class="titre-groupe">Mes infos</p>
+                <div class="list list-strong inset list-dividers-ios liste-ios liste-champs"><ul>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Prénom</div><div class="item-after"><input class="input-ligne" name="prenom" maxlength="30" placeholder="ex. Yassine" aria-label="Prénom"></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Sexe</div><div class="item-after"><div class="segment segment-mini" id="profil-sexe" data-champ="sexe" role="radiogroup" aria-label="Sexe"><button type="button" role="radio" data-v="h">Homme</button><button type="button" role="radio" data-v="f">Femme</button></div></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Âge</div><div class="item-after"><input class="input-ligne input-court" name="age" type="number" inputmode="numeric" min="14" max="99" aria-label="Âge"><span class="unite">ans</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Taille</div><div class="item-after"><input class="input-ligne input-court" name="taille" type="number" inputmode="numeric" min="120" max="230" aria-label="Taille en cm"><span class="unite">cm</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Poids</div><div class="item-after"><input class="input-ligne input-court" name="poids" type="number" inputmode="decimal" step="0.1" min="30" max="300" aria-label="Poids en kg"><span class="unite">kg</span></div></div></li>
+                </ul></div>
+
+                <p class="titre-groupe">Niveau d'activité</p>
+                <div class="list list-strong inset list-dividers-ios liste-ios liste-choix"><ul id="profil-activite" data-champ="activite" role="radiogroup" aria-label="Niveau d'activité"></ul></div>
+
+                <p class="titre-groupe">Objectif</p>
+                <div class="segment segment-encart" id="profil-objectif" data-champ="objectif" role="radiogroup" aria-label="Objectif">
+                  <button type="button" role="radio" data-v="perte">Perte de gras</button>
+                  <button type="button" role="radio" data-v="maintien">Maintien</button>
+                  <button type="button" role="radio" data-v="prise">Prise de muscle</button>
+                </div>
+                <div id="bloc-rythme">
+                  <p class="titre-groupe">Rythme par semaine</p>
+                  <div class="segment segment-encart" id="profil-rythme" data-champ="rythme" role="radiogroup" aria-label="Rythme par semaine"></div>
+                </div>
+
+                <p class="titre-groupe">Macros</p>
+                <div class="list list-strong inset list-dividers-ios liste-ios liste-curseurs"><ul>
+                  <li class="item-content ligne-curseur"><div class="item-inner"><label class="curseur-titre">Protéines<span id="lbl-prot"></span></label><input type="range" name="protParKg" min="1.8" max="2.2" step="0.1" aria-label="Protéines en grammes par kilo"></div></li>
+                  <li class="item-content ligne-curseur"><div class="item-inner"><label class="curseur-titre">Lipides<span id="lbl-lip"></span></label><input type="range" name="lipParKg" min="0.8" max="1" step="0.05" aria-label="Lipides en grammes par kilo"></div></li>
+                </ul></div>
+              </form>
+
+              <p class="titre-groupe">Mes besoins</p>
+              <div id="resultats-profil" class="carte carte-besoins"></div>
+              <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
+                <li><a class="item-content" role="button" tabindex="0" id="btn-appliquer-objectifs"><div class="item-inner"><div class="item-title texte-accent">Appliquer à mes objectifs nutrition</div></div></a></li>
+              </ul></div>
+              <p class="pied-liste">Ces informations ne remplacent pas l’avis d’un professionnel de santé.</p>
+
+              <p class="titre-groupe">Suivi du poids</p>
+              <div class="carte carte-graphique"><div id="graphique-poids" class="bloc-graphique"></div></div>
+              <div id="suggestion-poids" class="bandeau bandeau-encart" hidden></div>
+              <form id="form-poids" novalidate>
+                <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Poids</div><div class="item-after"><input class="input-ligne input-court" name="kg" type="number" inputmode="decimal" step="0.1" min="25" max="350" placeholder="—" aria-label="Poids en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Date</div><div class="item-after"><input class="input-ligne input-date" name="date" type="date" aria-label="Date de la pesée"></div></div></li>
+                  <li><button type="submit" class="item-content bouton-ligne"><div class="item-inner"><div class="item-title texte-accent">Ajouter la pesée</div></div></button></li>
+                </ul></div>
+              </form>
+              <p class="titre-groupe">Dernières pesées</p>
+              <div class="list list-strong inset list-dividers-ios liste-ios"><ul id="liste-poids"></ul></div>
+              <p class="pied-liste">Glisse une pesée vers la gauche pour la supprimer.</p>
+
+              <p class="titre-groupe">Musculation</p>
+              <form id="form-reglages-muscu" onsubmit="return false">
+                <div class="list list-strong inset list-dividers-ios liste-ios liste-champs"><ul>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Barre</div><div class="item-after"><input class="input-ligne input-court" name="barre" type="number" inputmode="decimal" step="0.5" min="0" aria-label="Poids de la barre en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas barre</div><div class="item-after"><input class="input-ligne input-court" name="pasBarre" type="number" inputmode="decimal" step="0.25" min="0" aria-label="Pas de la barre en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas machines</div><div class="item-after"><input class="input-ligne input-court" name="pasMachine" type="number" inputmode="decimal" step="0.25" min="0" aria-label="Pas des machines en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas haltères</div><div class="item-after"><input class="input-ligne input-court" name="pasHalteres" type="number" inputmode="decimal" step="0.25" min="0" aria-label="Pas des haltères en kg"><span class="unite">kg</span></div></div></li>
+                </ul></div>
+                <p class="titre-groupe">Disques disponibles à ta salle (kg)</p>
+                <div class="puces puces-encart" id="choix-disques"></div>
+
+                <p class="titre-groupe">Notifications et sons</p>
+                <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Son en fin de repos</div><div class="item-after"><label class="toggle"><input type="checkbox" name="son"><span class="toggle-icon"></span></label></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Vibration</div><div class="item-after"><label class="toggle"><input type="checkbox" name="vibration"><span class="toggle-icon"></span></label></div></div></li>
+                  <li class="item-content"><div class="item-inner"><div class="item-title">Rappel mensuel des mesures</div><div class="item-after"><label class="toggle"><input type="checkbox" id="notif-rappel"><span class="toggle-icon"></span></label></div></div></li>
+                  <li class="item-content seulement-natif"><div class="item-inner"><div class="item-title">Rappel de séance</div><div class="item-after"><label class="toggle"><input type="checkbox" id="notif-seance"><span class="toggle-icon"></span></label></div></div></li>
+                  <li class="item-content seulement-natif" id="ligne-notif-heure"><div class="item-inner"><div class="item-title">Heure du rappel</div><div class="item-after"><input class="input-ligne input-heure" id="notif-heure" type="time" aria-label="Heure du rappel de séance"></div></div></li>
+                </ul></div>
+                <div class="puces puces-encart seulement-natif" id="notif-jours" role="group" aria-label="Jours du rappel de séance"></div>
+                <p class="pied-liste seulement-web">Le rappel mensuel s'affiche sur l'accueil. Dans l'app iPhone, les rappels arrivent aussi en notification, même app fermée.</p>
+                <p class="pied-liste seulement-natif">La fin du repos et les rappels s'affichent en notification, même quand l'app est fermée.</p>
+              </form>
+
+              <div class="seulement-natif" id="bloc-sante">
+                <p class="titre-groupe">Apple Santé</p>
+                <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
+                  <li class="item-content"><div class="item-inner"><div class="item-title">Synchroniser avec Santé</div><div class="item-after"><label class="toggle"><input type="checkbox" id="sante-actif"><span class="toggle-icon"></span></label></div></div></li>
+                </ul></div>
+                <p class="pied-liste">Tes pesées et tes séances de musculation sont ajoutées à Santé, et le poids mesuré par une balance connectée arrive dans l’app. Tu choisis ce que tu partages dans la fenêtre d’Apple ; modifiable ensuite dans Réglages › Santé.</p>
+              </div>
+
+              <div id="reglages-coach"></div>
+
+              <p class="titre-groupe">Apparence</p>
+              <div class="segment segment-encart" role="radiogroup" aria-label="Mode clair ou sombre" id="choix-theme">
+                <button role="radio" data-theme="auto">Auto</button>
+                <button role="radio" data-theme="light">Clair</button>
+                <button role="radio" data-theme="dark">Sombre</button>
+              </div>
+              <p class="titre-groupe">Style</p>
+              <div class="list list-strong inset list-dividers-ios liste-ios liste-choix"><ul id="choix-style" role="radiogroup" aria-label="Style de l'app"></ul></div>
+              <div class="list list-strong inset list-dividers-ios liste-ios" id="btn-installer" hidden><ul>
+                <li><a class="item-link item-content" role="button" tabindex="0"><div class="item-media"><span class="pastille-icone" data-ico="telephone"></span></div><div class="item-inner"><div class="item-title">Installer l'app sur cet appareil</div></div></a></li>
+              </ul></div>
+
+              <div id="reglages-sync"></div>
+
+              <p class="titre-groupe">Mes données</p>
+              <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
+                <li><a class="item-content" role="button" tabindex="0" id="btn-export-json"><div class="item-media"><span class="pastille-icone" data-ico="partage"></span></div><div class="item-inner"><div class="item-title">Exporter mes données</div><div class="item-after">JSON</div></div></a></li>
+                <li><a class="item-content" role="button" tabindex="0" id="btn-import-json"><div class="item-media"><span class="pastille-icone" data-ico="importer"></span></div><div class="item-inner"><div class="item-title">Importer des données</div></div></a></li>
+                <li><a class="item-content" role="button" tabindex="0" id="btn-reset"><div class="item-media"><span class="pastille-icone" data-ico="reinit"></span></div><div class="item-inner"><div class="item-title texte-danger">Réinitialiser l'application</div></div></a></li>
+              </ul></div>
+              <input type="file" id="input-import" accept="application/json,.json" hidden>
+              <p class="pied-liste">Tout est enregistré automatiquement sur cet appareil. Exporte régulièrement pour garder une sauvegarde ou changer de téléphone.</p>
+
+              <p class="titre-groupe">Compte</p>
+              <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
+                <li><a class="item-content" role="button" tabindex="0" id="btn-supprimer-compte"><div class="item-inner"><div class="item-title texte-danger">Supprimer mon compte et mes données</div></div></a></li>
+              </ul></div>
+              <p class="pied-liste">Supprime ton compte de sauvegarde en ligne et toutes les données qui y sont stockées. Sans compte en ligne, efface toutes les données de ce téléphone.</p>
+
+              <p class="titre-groupe">Informations</p>
+              <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
+                <li><a class="item-link item-content" role="button" tabindex="0" id="btn-confidentialite"><div class="item-inner"><div class="item-title">Politique de confidentialité</div></div></a></li>
+              </ul></div>
+              <p class="pied-liste">⚕️ Ces informations ne remplacent pas l’avis d’un professionnel de santé. Les calories et les charges proposées sont des estimations.</p>
+
+              <p class="pied-seul a-propos">Aliments : table Ciqual (ANSES) et <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base ouverte sous licence <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Exercices et images : Free Exercise DB (domaine public, Unlicense). Aliments par défaut halal.<br>Version 3.5.</p>
+            </section>
+  </div>
+
+  <!-- ===== Minuteur de repos (visible pendant le repos, sur tous les écrans) ===== -->
+  <div id="minuteur" class="minuteur" hidden role="timer" aria-live="off">
+    <div class="minuteur-barre"><div></div></div>
+    <div class="minuteur-ligne">
+      <button class="btn" data-minuteur="moins">−15 s</button>
+      <div class="minuteur-centre"><small>Repos</small><b class="minuteur-temps">0:00</b></div>
+      <button class="btn" data-minuteur="plus">+15 s</button>
+      <button class="btn btn-principal" data-minuteur="passer">Passer</button>
+    </div>
+  </div>
+
+
+  <!-- Fenêtre modale réutilisable -->
+  <dialog id="modale" class="modale"></dialog>
+  <div id="toast" class="toast-app" role="status" aria-live="polite"></div>
+
+  <script src="vendor/framework7/framework7-bundle.min.js"></script>
+  <!-- Données -->
+  <script src="js/aliments.js"></script>
+  <script src="js/exercices-data.js"></script>
+  <!-- Outils -->
+  <script src="js/db.js"></script>
+  <script src="js/natif.js"></script>
+  <script src="js/off.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/graphique.js"></script>
+  <script src="js/corps.js"></script>
+  <script src="js/muscu-outils.js"></script>
+  <script src="js/fatigue-reglages.js"></script>
+  <script src="js/fatigue.js"></script>
+  <!-- Écrans -->
+  <script src="js/mascotte.js"></script>
+  <script src="js/recompenses.js"></script>
+  <script src="js/coach.js"></script>
+  <script src="js/profil.js"></script>
+  <script src="js/muscu.js"></script>
+  <script src="js/carte-muscles.js"></script>
+  <script src="js/mensurations.js"></script>
+  <script src="js/progres.js"></script>
+  <script src="js/accueil.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/coach-ia.js"></script>
+  <script src="js/ios.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

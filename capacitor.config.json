@@ -1,0 +1,20 @@
+{
+  "appId": "com.monplanrepas.app",
+  "appName": "Mon Plan Repas",
+  "webDir": "www",
+  "backgroundColor": "#1C1C22",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 400,
+      "launchAutoHide": true,
+      "backgroundColor": "#1C1C22",
+      "showSpinner": false
+    },
+    "LocalNotifications": {
+      "presentationOptions": ["banner", "sound", "list"]
+    }
+  }
+}
