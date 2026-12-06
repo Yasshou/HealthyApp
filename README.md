@@ -13,7 +13,8 @@ Application web (PWA) **Nutrition + Musculation**, en français, qui marche sur 
 | `js/aliments.js` | **La base d'aliments** et le menu « Jour type » : ajoutez vos aliments ici |
 | `js/dates.js` | Dates LOCALES : « aujourd'hui », début/fin de jour, semaine du lundi 00:00 au dimanche 23:59:59 (utilisé partout) |
 | `js/application.js` | Numéro de version, « Rechercher les mises à jour », « Quoi de neuf ? », réinitialisation complète (Zone de danger), écran de bienvenue |
-| `js/app.js` | La logique nutrition : tableau, calculs, menus, sauvegarde, export, navigation, feuille Profil, « Supprimer mon compte » |
+| `js/nutrition.js` | Le journal nutrition : 4 repas, jours glissés (hier / demain), fenêtre d'ajout d'aliment, portions, objectifs Guidé / Personnalisé, fusion des produits à la synchronisation |
+| `js/app.js` | La base de l'appli nutrition : produits, calculs, sauvegarde, export, navigation, feuille Profil, « Supprimer mon compte » |
 | `js/off.js` | La connexion à Open Food Facts (code-barres et recherche) |
 | `js/scanner.js` | Le scan de code-barres avec la caméra |
 | `js/db.js` | La mémoire locale (IndexedDB) du profil, des pesées et de la muscu |

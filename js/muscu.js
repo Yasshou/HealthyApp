@@ -59,7 +59,7 @@ const Muscu = (() => {
     if (vue === 'programme' && Base.get('programmes', progEditeId)) return afficherEditeur();
     vue = 'liste';
     contenu().innerHTML = `
-      ${htmlCarteDuJour()}
+      ${htmlCarteDuJour({ carrousel: true })}
       ${htmlCarrousels()}
       <div class="segment sous-onglets" role="tablist">
         <button role="tab" data-action="onglet" data-v="programmes" aria-checked="${sousOnglet === 'programmes'}">Programmes</button>
@@ -67,6 +67,94 @@ const Muscu = (() => {
       </div>
       <div id="muscu-sous">${sousOnglet === 'programmes' ? htmlProgrammes() : htmlBibliotheque()}</div>`;
     if (sousOnglet === 'exercices') remplirListeExos();
+    centrerSeanceProposee();
+  }
+
+  /* ---------- Programmes favoris + carrousel des séances (v3.7) ---------- */
+  const JOURS_COURTS = ['', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+
+  const progFavoris = () => M.reglages().programmesFavoris || [];
+  function basculerProgFavori(id) {
+    const r = M.reglages();
+    const f = r.programmesFavoris || [];
+    r.programmesFavoris = f.includes(id) ? f.filter((x) => x !== id) : [...f, id];
+    M.enregistrerReglages(r);
+    IOS.haptique('selection');
+    return r.programmesFavoris.includes(id);
+  }
+
+  /** Muscles principaux d'une séance (noms lisibles, sans doublon) */
+  function musclesSeance(x) {
+    const m = [...new Set(x.exercices.map((e) => M.exo(e.exId)?.muscle).filter((k) => k && MUSCLES[k]))];
+    return m.map((k) => MUSCLES[k]);
+  }
+
+  /** Séance proposée : celle du jour, sinon la prochaine prévue → { index, quand } */
+  function seanceProposee(p) {
+    if (!p?.seances.length) return { index: -1, quand: '' };
+    if (p.mode === 'jours') {
+      const auj = M.jourSemaine();
+      for (let d = 0; d < 7; d++) {
+        const j = ((auj - 1 + d) % 7) + 1;
+        const i = p.seances.findIndex((x) => (x.jours || []).includes(j));
+        if (i >= 0) return { index: i, quand: d === 0 ? 'Aujourd’hui' : d === 1 ? 'Demain' : JOURS_LONGS[j - 1].replace(/^./, (c) => c.toUpperCase()) };
+      }
+      return { index: 0, quand: '' };
+    }
+    const sdj = M.seanceDuJour();
+    const i = sdj?.programme?.id === p.id ? p.seances.findIndex((x) => x.id === sdj.seance?.id) : 0;
+    return { index: Math.max(0, i), quand: 'Prochaine' };
+  }
+
+  /** Puces des programmes favoris (+ le programme actif) : un appui = il devient actif */
+  function htmlSelecteurProgrammes(actif) {
+    const tous = M.programmes();
+    if (tous.length < 2) return '';
+    const fav = progFavoris();
+    const liste = tous.filter((p) => fav.includes(p.id) || p.id === actif?.id);
+    return `<div class="selecteur-progs" role="radiogroup" aria-label="Mes programmes favoris">
+      ${liste.map((p) => `<button type="button" role="radio" class="puce-prog" data-action="choisir-prog" data-id="${esc(p.id)}" aria-checked="${p.id === actif?.id}">${fav.includes(p.id) ? '★ ' : ''}${esc(p.nom)}</button>`).join('')}
+      ${liste.length < tous.length ? `<button type="button" class="puce-prog puce-prog-plus" data-action="tous-progs" aria-label="Choisir un autre programme">…</button>` : ''}
+    </div>`;
+  }
+
+  /** Carrousel des séances du programme : un appui sur une carte lance la séance */
+  function htmlCarrouselSeances(p) {
+    const prop = seanceProposee(p);
+    return `<div class="carrousel carrousel-seances" role="list" aria-label="Séances de ${esc(p.nom)}">${p.seances.map((x, i) => {
+      const muscles = musclesSeance(x);
+      const jours = p.mode === 'jours'
+        ? ((x.jours || []).length ? x.jours.slice().sort().map((j) => JOURS_COURTS[j]).join(' · ') : 'Sans jour fixe')
+        : `Séance ${i + 1} sur ${p.seances.length}`;
+      return `<button type="button" role="listitem" class="carte-carrousel carte-seance-prog ${i === prop.index ? 'proposee' : ''}" data-action="lancer-seance" data-prog="${esc(p.id)}" data-id="${esc(x.id)}" ${i === prop.index ? 'data-defaut' : ''}>
+        <span class="seance-quand">${i === prop.index && prop.quand ? esc(prop.quand) : esc(jours)}</span>
+        <b>${esc(x.nom)}</b>
+        <small class="seance-muscles">${muscles.length ? esc(muscles.slice(0, 4).join(', ')) + (muscles.length > 4 ? '…' : '') : 'Aucun exercice'}</small>
+        <small>${x.exercices.length} exercice${x.exercices.length > 1 ? 's' : ''}${i === prop.index && prop.quand ? ' · ' + esc(jours) : ''}</small>
+        <span class="seance-go">▶ Commencer</span>
+      </button>`;
+    }).join('')}</div>`;
+  }
+
+  /** Fait défiler le carrousel jusqu'à la séance proposée */
+  function centrerSeanceProposee() {
+    const carte = contenu().querySelector('.carrousel-seances [data-defaut]');
+    if (!carte) return;
+    const c = carte.parentElement;
+    const marge = parseFloat(getComputedStyle(c).paddingLeft) || 16;
+    c.scrollLeft += carte.getBoundingClientRect().left - c.getBoundingClientRect().left - marge;
+  }
+
+  /** Liste de tous les programmes (pour en activer un qui n'est pas en favori) */
+  async function choisirProgrammeListe() {
+    const actif = M.reglages().programmeActif;
+    const fav = progFavoris();
+    const choix = await ouvrirModale(`<h2>Mes programmes</h2>
+      <p class="aide">Touche un programme pour l’utiliser. L’étoile le garde en haut de l’onglet.</p>
+      ${listeIOS(M.programmes().map((p) => `<li><a class="item-link item-content" role="button" tabindex="0" data-valeur="${esc(p.id)}">
+        <div class="item-inner"><div class="item-title">${fav.includes(p.id) ? '★ ' : ''}${esc(p.nom)}<div class="item-footer">${p.seances.length} séance${p.seances.length > 1 ? 's' : ''}</div></div>
+        <div class="item-after">${p.id === actif ? 'Actif' : ''}</div></div></a></li>`).join(''))}`);
+    if (choix) { definirActif(choix); IOS.haptique('selection'); afficher(); }
   }
 
   /** Carrousels horizontaux (comme Apple Music) : séances récentes, exercices favoris */
@@ -99,7 +187,7 @@ const Muscu = (() => {
   }
 
   /** Carte « séance du jour » (aussi utilisée sur l'accueil) */
-  function htmlCarteDuJour() {
+  function htmlCarteDuJour({ carrousel = false } = {}) {
     if (enCours) {
       return `<section class="carte carte-jour">
         <h2>Séance en cours</h2>
@@ -107,6 +195,22 @@ const Muscu = (() => {
         <button class="btn btn-principal btn-large" data-action="reprendre">Reprendre la séance</button></section>`;
     }
     const sdj = M.seanceDuJour();
+    // Onglet Muscu : programmes favoris en haut, puis les séances qui défilent (un appui = c'est parti)
+    if (carrousel && sdj?.programme?.seances?.length) {
+      const p = sdj.programme;
+      let serieC = '';
+      if (typeof Recompenses !== 'undefined' && reglagesCoach().recompenses) {
+        const se = Recompenses.semaines();
+        serieC = `<p class="ligne-serie">Cette semaine : <b>${se.enCours.n} / ${se.enCours.objectif}</b> séance${se.enCours.objectif > 1 ? 's' : ''}${se.serie ? ` · ${se.serie} semaine${se.serie > 1 ? 's' : ''} de suite` : ''}</p>`;
+      }
+      const repos = p.mode === 'jours' && !sdj.seance;
+      return `<section class="carte carte-jour carte-jour-carrousel"><h2>Mes séances</h2>
+        ${htmlSelecteurProgrammes(p)}
+        ${repos ? '<p class="aide">Aujourd’hui : repos prévu. Tu peux quand même lancer une séance.</p>' : ''}
+        ${htmlCarrouselSeances(p)}
+        ${serieC}
+        <div class="ligne-boutons"><button class="btn" data-action="seance-libre">Séance libre</button></div></section>`;
+    }
     let corps;
     if (!sdj) {
       corps = `<p>Pas encore de programme actif. Crée ton programme ou pars d'un modèle.</p>`;
@@ -136,13 +240,18 @@ const Muscu = (() => {
     const liste = M.programmes();
     const actif = M.reglages().programmeActif;
     return `
-      ${liste.length ? `<div class="carrousel" role="list" aria-label="Mes programmes">${liste.map((p) => `
-        <button type="button" role="listitem" class="carte-carrousel carte-prog ${p.id === actif ? 'actif' : ''}" data-action="editer-prog" data-id="${esc(p.id)}">
+      ${liste.length ? `<div class="carrousel" role="list" aria-label="Mes programmes">${liste.map((p) => {
+        const fav = progFavoris().includes(p.id);
+        return `<div class="carte-prog-boite" role="listitem">
+        <button type="button" class="carte-carrousel carte-prog ${p.id === actif ? 'actif' : ''}" data-action="editer-prog" data-id="${esc(p.id)}">
           <span class="pastille-actif ${p.id === actif ? '' : 'vide'}">Actif</span>
           <b>${esc(p.nom)}</b>
           <small>${p.seances.length} séance${p.seances.length > 1 ? 's' : ''} · ${p.mode === 'jours' ? 'jours fixes' : 'en rotation'}</small>
           <span class="carte-prog-seances">${p.seances.map((x) => esc(x.nom)).join(' · ')}</span>
-        </button>`).join('')}</div>`
+        </button>
+        <button type="button" class="btn-etoile-prog ${fav ? 'actif' : ''}" data-action="fav-prog" data-id="${esc(p.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Retirer des favoris' : 'Mettre en favori'} : ${esc(p.nom)}">${fav ? '★' : '☆'}</button>
+        </div>`;
+      }).join('')}</div>`
         : '<p class="vide-liste">Aucun programme. Crée le tien ou pars d’un modèle.</p>'}
       ${listeIOS(`
         ${rangee('nouveau-prog', 'Nouveau programme', { classe: 'texte-accent', attr: 'data-action', media: icone('plusRond') })}
@@ -422,7 +531,8 @@ const Muscu = (() => {
           <div class="item-after"><input id="prog-nom" class="input-ligne" data-action="prog-nom" value="${esc(p.nom)}" maxlength="50" aria-label="Nom du programme"></div></div></li>
         ${p.mode === 'rotation' ? `<li class="item-content"><div class="item-inner"><div class="item-title">Séances par semaine</div>
           <div class="item-after"><input type="text" inputmode="numeric" min="1" max="14" class="input-ligne input-court" data-action="prog-freq" value="${p.joursParSemaine || p.seances.length}" aria-label="Séances prévues par semaine"></div></div></li>` : ''}
-        ${bascule('data-action="prog-actif"', 'Programme actif', actif, actif ? 'disabled' : '')}`)}
+        ${bascule('data-action="prog-actif"', 'Programme actif', actif, actif ? 'disabled' : '')}
+        ${bascule('data-action="prog-favori"', '★ Favori (en haut de l’onglet)', progFavoris().includes(p.id))}`)}
       <p class="pied-liste">${actif ? 'Ce programme donne ta séance du jour.' : 'Active-le pour qu’il donne ta séance du jour.'}</p>
       <p class="titre-groupe">Organisation</p>
       <div class="segment" role="radiogroup" aria-label="Organisation">
@@ -856,6 +966,7 @@ const Muscu = (() => {
         cible.setAttribute('aria-pressed', s.fait);
         if (s.fait) {
           debloquerSon();
+          Rappel.autoriser();
           IOS.haptique('moyen');
           cible.classList.remove('pop'); void cible.offsetWidth; cible.classList.add('pop');
           // Superset : pas de repos entre les deux exercices liés
@@ -1118,25 +1229,35 @@ const Muscu = (() => {
     let finSignalee = false;
     const el = () => $('#minuteur');
 
+    /*
+     * Le temps n'est JAMAIS compté par un compteur qui tourne dans l'app :
+     * on enregistre l'heure de FIN prévue du repos (et l'heure de début de la
+     * séance), puis on recalcule le temps restant à partir de l'heure réelle à
+     * chaque affichage. Fermer l'app, la mettre en arrière-plan ou verrouiller
+     * le téléphone ne change donc rien : au retour, le temps est juste.
+     */
     function demarrer(secondes) {
       if (!enCours) return;
       enCours.minuteur = { fin: Date.now() + secondes * 1000, total: secondes };
       finSignalee = false;
-      sauverEnCours();
+      sauverEnCours(true);                               // écrit TOUT DE SUITE (l'app peut être fermée juste après)
       boucle();
       Natif.programmerFinRepos(enCours.minuteur.fin);   // notification même app fermée (app iPhone)
+      Rappel.programmer(enCours.minuteur.fin);           // navigateur : notification si l'app est en arrière-plan
     }
     function ajuster(delta) {
       if (!enCours?.minuteur) return;
       enCours.minuteur.fin += delta * 1000;
       enCours.minuteur.total = Math.max(1, enCours.minuteur.total + delta);
-      sauverEnCours(); dessiner();
+      sauverEnCours(true); dessiner();
       Natif.programmerFinRepos(enCours.minuteur.fin);
+      Rappel.programmer(enCours.minuteur.fin);
     }
     function arreter() {
       clearInterval(intervalle); intervalle = null;
       if (enCours?.minuteur && enCours.minuteur.fin > Date.now()) Natif.annulerFinRepos();   // repos passé avant la fin
-      if (enCours) { enCours.minuteur = null; sauverEnCours(); }
+      Rappel.annuler();
+      if (enCours) { enCours.minuteur = null; sauverEnCours(true); }
       const m = el(); if (m) m.hidden = true;
       document.body.classList.remove('avec-minuteur');
     }
@@ -1153,6 +1274,8 @@ const Muscu = (() => {
       m.hidden = false;
       document.body.classList.add('avec-minuteur');
       if (reste <= 0) {
+        // Repos fini depuis longtemps (app rouverte bien après) : on le range sans bip
+        if (Date.now() - t.fin > 30e3) { arreter(); return; }
         m.querySelector('.minuteur-temps').textContent = 'C\'est reparti ! 💪';
         m.querySelector('.minuteur-barre div').style.width = '100%';
         m.classList.add('fini');
@@ -1163,9 +1286,39 @@ const Muscu = (() => {
       m.querySelector('.minuteur-temps').textContent = M.duree(reste, true);
       m.querySelector('.minuteur-barre div').style.width = `${Math.min(100, 100 - (reste / t.total) * 100)}%`;
     }
-    /** Reprise après fermeture de l'app */
+    /** Reprise après fermeture de l'app : tout est recalculé depuis l'heure réelle */
     function reprendre() { if (enCours?.minuteur) boucle(); }
     return { demarrer, ajuster, arreter, reprendre };
+  })();
+
+  /*
+   * Notification de fin de repos dans le NAVIGATEUR (app installée sur l'écran
+   * d'accueil). Un site web ne peut pas programmer une notification pour plus
+   * tard : on l'affiche au moment voulu si l'app tourne encore en arrière-plan.
+   * L'app de l'App Store, elle, programme une vraie notification locale
+   * (Natif.programmerFinRepos) qui arrive même app fermée.
+   */
+  const Rappel = (() => {
+    let id = null;
+    async function afficher() {
+      try {
+        if (!document.hidden || Notification.permission !== 'granted') return;
+        const reg = await navigator.serviceWorker?.getRegistration();
+        const options = { body: 'C’est reparti pour la série suivante 💪', tag: 'fin-repos', vibrate: [250, 120, 250], renotify: true };
+        if (reg) reg.showNotification('Repos terminé', options); else new Notification('Repos terminé', options);
+      } catch { /* notifications indisponibles */ }
+    }
+    function programmer(fin) {
+      clearTimeout(id);
+      if (Natif.estNatif() || !('Notification' in window)) return;
+      id = setTimeout(afficher, Math.max(0, fin - Date.now()));
+    }
+    const annuler = () => clearTimeout(id);
+    /** Demande l'autorisation (au premier repos lancé, suite à un appui) */
+    function autoriser() {
+      if (!Natif.estNatif() && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    }
+    return { programmer, annuler, autoriser };
   })();
 
   // Son de fin de repos (Web Audio, débloqué au premier appui)
@@ -1251,6 +1404,15 @@ const Muscu = (() => {
         case 'demarrer-jour': { const sdj = M.seanceDuJour(); demarrerSeance(sdj.programme, sdj.seance); break; }
         case 'seance-libre': demarrerSeance(); break;
         case 'editer-prog': ouvrirEditeur(b.dataset.id); break;
+        case 'fav-prog': { const f = basculerProgFavori(b.dataset.id); toast(f ? 'Ajouté aux favoris ★' : 'Retiré des favoris'); afficher(); break; }
+        case 'choisir-prog': if (M.reglages().programmeActif !== b.dataset.id) { definirActif(b.dataset.id); IOS.haptique('selection'); afficher(); } break;
+        case 'tous-progs': choisirProgrammeListe(); break;
+        case 'lancer-seance': {
+          const p = M.programmes().find((x) => x.id === b.dataset.prog);
+          const x = p?.seances.find((y) => y.id === b.dataset.id);
+          if (x) { IOS.haptique('leger'); demarrerSeance(p, x); }
+          break;
+        }
         case 'nouveau-prog': nouveauProgramme(); break;
         case 'modeles': choisirModele(); break;
         case 'filtre-groupe': IOS.haptique('selection'); filtreGroupe = b.dataset.v; $$('#puces-groupes .puce').forEach((x) => x.setAttribute('aria-pressed', x === b)); remplirListeExos(); break;
@@ -1272,6 +1434,7 @@ const Muscu = (() => {
       if (vue === 'programme') {
         const p = progEdite();
         if (t.dataset.action === 'prog-actif' && t.checked) { definirActif(p.id); toast('Programme actif ✓'); afficher(); return; }
+        if (t.dataset.action === 'prog-favori') { if (t.checked !== progFavoris().includes(p.id)) basculerProgFavori(p.id); return; }
         if (t.dataset.action === 'prog-freq') { p.joursParSemaine = Math.max(1, parseInt(t.value, 10) || 3); sauverProg(p); }
       }
     });
@@ -1341,17 +1504,22 @@ const Muscu = (() => {
       if (a === 'passer') Minuteur.arreter();
     });
 
-    // Chrono : mise à jour chaque seconde de tous les éléments [data-chrono]
-    setInterval(() => {
+    // Chrono : temps écoulé = maintenant − heure de début (recalculé, jamais compté)
+    const majChrono = () => {
       if (!enCours) return;
       const t = M.duree((Date.now() - enCours.debut) / 1000, true);
       $$('[data-chrono]').forEach((x) => { x.textContent = t; });
-    }, 1000);
+    };
+    setInterval(majChrono, 1000);
 
+    // Retour dans l'app (déverrouillage, retour d'arrière-plan, page restaurée) : tout est remis à l'heure tout de suite
+    const auRetour = () => { if (!document.hidden) { activerEcranAllume(); majChrono(); Minuteur.reprendre(); } };
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) { activerEcranAllume(); Minuteur.reprendre(); }
+      if (!document.hidden) auRetour();
       else if (enCours) sauverEnCours(true);
     });
+    window.addEventListener('pageshow', auRetour);
+    window.addEventListener('focus', auRetour);
     brancherReglagesMuscu();
   }
 

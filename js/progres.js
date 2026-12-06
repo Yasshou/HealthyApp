@@ -423,6 +423,7 @@ const Progres = (() => {
 
   function brancher() {
     const el = $('#progres-contenu');
+    Corps.brancherTactile(el, (m) => CarteMuscles.detail(m));
     el.addEventListener('click', (ev) => {
       const s = ev.target.closest('[data-seance]');
       if (s) { detail(s.dataset.seance); return; }

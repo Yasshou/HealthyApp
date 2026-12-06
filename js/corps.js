@@ -79,5 +79,171 @@ const Corps = (() => {
   /** Liste des muscles dessinés (face + dos) */
   const LISTE = [...new Set([...Object.keys(FACE), ...Object.keys(DOS)])];
 
-  return { svg, couleursExercice, LISTE };
+  /* -----------------------------------------------------------------
+     CARTE TACTILE : grandes zones, muscle le plus proche, zoom
+     -----------------------------------------------------------------
+     brancherTactile(racine, ouvrir) s'occupe de toutes les cartes
+     interactives (svg.corps[role="group"]) contenues dans « racine » :
+     - un appui n'importe où sur le corps choisit le muscle le plus proche
+       (jusqu'à PORTEE px autour du dessin : zone d'au moins 44 × 44 pt) ;
+     - le muscle s'illumine, petite vibration, puis ouvrir(muscle) ;
+     - double appui : zoom ×2 (ou retour à la taille normale) ;
+     - pincer à deux doigts : zoom de 1× à 3×, glisser un doigt pour se déplacer.
+     ----------------------------------------------------------------- */
+  const PORTEE = 30;            // distance max (px écran) autour d'un muscle
+  const ZOOM_MAX = 3;
+  const zooms = new WeakMap();  // svg → { s: échelle, x, y: décalage }
+
+  /** Muscle le plus proche d'un point de l'écran (null si trop loin) */
+  function muscleProche(svg, cx, cy) {
+    let meilleur = null, dMin = Infinity, centreMin = Infinity;
+    svg.querySelectorAll('.corps-muscle[data-muscle]').forEach((g) => {
+      const r = g.getBoundingClientRect();
+      if (!r.width) return;
+      // Distance du point au rectangle (0 si dedans)
+      const dx = Math.max(r.left - cx, 0, cx - r.right);
+      const dy = Math.max(r.top - cy, 0, cy - r.bottom);
+      const d = Math.hypot(dx, dy);
+      const centre = Math.hypot(cx - (r.left + r.right) / 2, cy - (r.top + r.bottom) / 2);
+      if (d < dMin - 0.5 || (Math.abs(d - dMin) <= 0.5 && centre < centreMin)) { meilleur = g; dMin = d; centreMin = centre; }
+    });
+    return dMin <= PORTEE ? meilleur : null;
+  }
+
+  /** Illumine un muscle (les deux côtés) ; renvoie la fonction qui l'éteint */
+  function illuminer(svg, m) {
+    svg.querySelectorAll('.muscle-actif').forEach((x) => x.classList.remove('muscle-actif'));
+    const zones = svg.querySelectorAll(`[data-muscle="${m}"]`);
+    zones.forEach((x) => x.classList.add('muscle-actif'));
+    return () => zones.forEach((x) => x.classList.remove('muscle-actif'));
+  }
+
+  /* ---------- Zoom ---------- */
+  function lireZoom(svg) { return zooms.get(svg) || { s: 1, x: 0, y: 0 }; }
+
+  /** Applique un zoom, en gardant le dessin dans son cadre */
+  function appliquerZoom(svg, z, anime = false) {
+    const r = svg.getBoundingClientRect();
+    const actuel = lireZoom(svg);
+    const w = r.width / actuel.s, h = r.height / actuel.s;   // taille sans zoom
+    z.s = Math.min(ZOOM_MAX, Math.max(1, z.s));
+    z.x = Math.min(0, Math.max(w * (1 - z.s), z.x));
+    z.y = Math.min(0, Math.max(h * (1 - z.s), z.y));
+    if (z.s <= 1.01) { z.s = 1; z.x = 0; z.y = 0; }
+    zooms.set(svg, z);
+    svg.classList.toggle('zoom-anime', anime);
+    svg.style.transformOrigin = '0 0';
+    svg.style.transform = z.s === 1 ? '' : `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+    const cadre = svg.parentElement;
+    cadre.classList.add('corps-zoomable');
+    cadre.classList.toggle('corps-zoome', z.s > 1);
+  }
+
+  /** Point de l'écran → coordonnées dans le cadre du dessin non zoomé */
+  function pointLocal(svg, cx, cy) {
+    const r = svg.getBoundingClientRect(), z = lireZoom(svg);
+    return { x: cx - (r.left - z.x), y: cy - (r.top - z.y) };
+  }
+
+  /** Zoome à l'échelle s en gardant le point (cx, cy) sous le doigt */
+  function zoomerVers(svg, s, cx, cy, anime) {
+    const z = lireZoom(svg), q = pointLocal(svg, cx, cy);
+    const px = (q.x - z.x) / z.s, py = (q.y - z.y) / z.s;   // point du dessin
+    appliquerZoom(svg, { s, x: q.x - px * s, y: q.y - py * s }, anime);
+  }
+
+  /** Une carte est-elle zoomée (pour ne pas la redessiner pendant ce temps) ? */
+  function zoomActif(racine) {
+    return [...racine.querySelectorAll('svg.corps')].some((svg) => lireZoom(svg).s > 1);
+  }
+
+  function brancherTactile(racine, ouvrir) {
+    const SEL = 'svg.corps[role="group"]';
+    let dernierAppui = null, attente = null, ignorerClicJusqua = 0;
+    let geste = null;   // { type: 'pince' | 'glisse', ... }
+
+    // ----- Appui (clic) : simple = ouvrir le muscle ; double = zoom -----
+    racine.addEventListener('click', (ev) => {
+      const svg = ev.target.closest?.(SEL);
+      if (!svg) return;
+      ev.stopPropagation();
+      if (Date.now() < ignorerClicJusqua) return;      // fin d'un glissement ou d'un pincement
+      const maintenant = Date.now();
+      const double = dernierAppui && dernierAppui.svg === svg && maintenant - dernierAppui.t < 320 &&
+        Math.hypot(ev.clientX - dernierAppui.x, ev.clientY - dernierAppui.y) < 40;
+      if (double) {
+        clearTimeout(attente); attente = null; dernierAppui = null;
+        const z = lireZoom(svg);
+        if (z.s > 1) appliquerZoom(svg, { s: 1, x: 0, y: 0 }, true);
+        else zoomerVers(svg, 2, ev.clientX, ev.clientY, true);
+        if (typeof IOS !== 'undefined') IOS.haptique('leger');
+        return;
+      }
+      dernierAppui = { svg, t: maintenant, x: ev.clientX, y: ev.clientY };
+      // Muscle touché exactement, sinon le plus proche
+      const g = ev.target.closest('.corps-muscle[data-muscle]') || muscleProche(svg, ev.clientX, ev.clientY);
+      if (!g) return;
+      const m = g.dataset.muscle;
+      const eteindre = illuminer(svg, m);
+      if (typeof IOS !== 'undefined') IOS.haptique('selection');
+      // Petite attente : laisse la place à un éventuel double appui
+      attente = setTimeout(() => {
+        attente = null;
+        Promise.resolve(ouvrir(m)).finally(eteindre);
+      }, 260);
+    }, true);
+
+    // ----- Clavier : Entrée / Espace sur un muscle -----
+    racine.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      const g = ev.target.closest?.(`${SEL} .corps-muscle[data-muscle]`);
+      if (!g) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const eteindre = illuminer(g.ownerSVGElement, g.dataset.muscle);
+      Promise.resolve(ouvrir(g.dataset.muscle)).finally(eteindre);
+    }, true);
+
+    // ----- Pincer (2 doigts) et glisser quand c'est zoomé (1 doigt) -----
+    const distance = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const milieu = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+
+    racine.addEventListener('touchstart', (ev) => {
+      const svg = ev.target.closest?.(SEL);
+      if (!svg) return;
+      const z = lireZoom(svg);
+      if (ev.touches.length === 2) {
+        const mi = milieu(ev.touches), q = pointLocal(svg, mi.x, mi.y);
+        geste = { type: 'pince', svg, d0: distance(ev.touches), z0: { ...z }, p: { x: (q.x - z.x) / z.s, y: (q.y - z.y) / z.s } };
+      } else if (ev.touches.length === 1 && z.s > 1) {
+        geste = { type: 'glisse', svg, x0: ev.touches[0].clientX, y0: ev.touches[0].clientY, z0: { ...z }, bouge: false };
+      }
+    }, { passive: true });
+
+    racine.addEventListener('touchmove', (ev) => {
+      if (!geste) return;
+      const { svg } = geste;
+      if (geste.type === 'pince' && ev.touches.length === 2) {
+        ev.preventDefault();
+        const s = Math.min(ZOOM_MAX, Math.max(1, geste.z0.s * distance(ev.touches) / geste.d0));
+        const mi = milieu(ev.touches), q = pointLocal(svg, mi.x, mi.y);
+        appliquerZoom(svg, { s, x: q.x - geste.p.x * s, y: q.y - geste.p.y * s });
+      } else if (geste.type === 'glisse' && ev.touches.length === 1) {
+        const dx = ev.touches[0].clientX - geste.x0, dy = ev.touches[0].clientY - geste.y0;
+        if (!geste.bouge && Math.hypot(dx, dy) < 8) return;
+        geste.bouge = true;
+        ev.preventDefault();
+        appliquerZoom(svg, { s: geste.z0.s, x: geste.z0.x + dx, y: geste.z0.y + dy });
+      }
+    }, { passive: false });
+
+    const finGeste = (ev) => {
+      if (!geste) return;
+      if (geste.type === 'pince' || geste.bouge) ignorerClicJusqua = Date.now() + 400;
+      if (ev.touches.length === 0) geste = null;
+    };
+    racine.addEventListener('touchend', finGeste);
+    racine.addEventListener('touchcancel', finGeste);
+  }
+
+  return { svg, couleursExercice, LISTE, brancherTactile, zoomActif };
 })();

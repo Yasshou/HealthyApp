@@ -12,10 +12,21 @@
      redémarre comme au premier lancement.
    ===================================================================== */
 
-const VERSION_APP = '3.6.0';
+const VERSION_APP = '3.7.0';
 
 /** Historique « Quoi de neuf » (le plus récent d'abord) */
 const NOUVEAUTES = [
+  { version: '3.7.0', date: 'décembre 2026', points: [
+    'Nutrition en 4 repas (petit-déjeuner, déjeuner, dîner, collation) avec un ＋ par repas, et la part de calories de chaque repas (réglable dans le Profil).',
+    'Glisse l’écran pour changer de jour : Hier, Avant-hier… ou Demain pour planifier. Appui sur le jour = calendrier.',
+    'Nouvelle fenêtre d’ajout : une seule recherche (mes produits, la base, Open Food Facts), récents et favoris, portions (1 pot, 1 tranche…), boutons ½ / 1 / 2.',
+    'Copier le repas d’hier ou d’un autre jour en un appui. La journée s’enregistre toute seule à minuit.',
+    'Objectifs « Guidé » ou « Personnalisé » dans le Profil ; appui sur le chiffre des calories de l’accueil pour le changer.',
+    'Tes produits enregistrés ne sont plus jamais modifiés tout seuls (recherche, synchronisation).',
+    'Carte des muscles : zones plus grandes, muscle le plus proche, zoom (double appui ou pincer) et liste du plus fatigué au plus reposé.',
+    'Muscu : programmes favoris en haut et séances qui défilent ; un appui pour commencer.',
+    'Chrono et repos justes même après avoir fermé l’appli, avec une notification de fin de repos.'
+  ] },
   { version: '3.6.0', date: 'décembre 2026', points: [
     'Fatigue musculaire recalculée à partir de la recherche scientifique (heure de chaque série, proximité de l’échec, charge, rendements décroissants, niveau, âge…), avec la page « Comment c’est calculé ? ».',
     'Questionnaire « Courbatures ? » le lendemain d’une séance : l’appli apprend ton rythme de récupération.',

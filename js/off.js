@@ -100,6 +100,7 @@ const OFF = (() => {
       sucres: nombre(n.sugars_100g),
       sel: nombre(n.salt_100g),
       portion: nombre(p.serving_quantity),
+      portionTexte: p.serving_size || '',
       quantite: p.quantity || ''
     };
   }

@@ -46,15 +46,16 @@ const Accueil = (() => {
     const el = $('#accueil-contenu');
     const jauge = el.querySelector('.jauge-plein');
     if (!jauge) return;
-    const cibles = { dash: jauge.getAttribute('stroke-dasharray'), barres: [...el.querySelectorAll('.macros-jour .barre > div')].map((b) => b.style.width) };
+    const barres = [...el.querySelectorAll('.repas-jour .barre > div')];
+    const cibles = { dash: jauge.getAttribute('stroke-dasharray'), barres: barres.map((b) => b.style.width) };
     // Position de départ (sans transition), puis cible au prochain affichage
     jauge.style.transition = 'none';
     jauge.setAttribute('stroke-dasharray', jauge.dataset.depart);
-    el.querySelectorAll('.macros-jour .barre > div').forEach((b) => { b.style.transition = 'none'; b.style.width = b.dataset.depart; });
+    barres.forEach((b) => { b.style.transition = 'none'; b.style.width = b.dataset.depart; });
     requestAnimationFrame(() => requestAnimationFrame(() => {
       jauge.style.transition = '';
       jauge.setAttribute('stroke-dasharray', cibles.dash);
-      el.querySelectorAll('.macros-jour .barre > div').forEach((b, i) => { b.style.transition = ''; b.style.width = cibles.barres[i]; });
+      barres.forEach((b, i) => { b.style.transition = ''; b.style.width = cibles.barres[i]; });
     }));
     // Chiffre des calories : défile vers sa nouvelle valeur
     const v = el.querySelector('.jauge-valeur');
@@ -77,12 +78,17 @@ const Accueil = (() => {
     const depasse = pc > 1.05;
     const pleinAvant = Math.min(1, dernier.pc) * ARC;
     const pcBarre = (val, obj) => Math.min(100, obj ? (val / obj) * 100 : 0);
-    const barre = (val, obj, cle, nom) => `
-      <div class="macro-ligne">
-        <div class="macro-haut"><span>${nom}</span><span><b>${fmt(val, 0)}</b> / ${fmt(obj, 0)} g</span></div>
-        <div class="barre barre-${cle}"><div style="width:${pcBarre(val, obj)}%" data-depart="${dernier[cle] || 0}%"></div></div>
+    // Les 4 repas du jour : calories mangées / objectif du repas (répartition réglable dans le Profil)
+    const repas = SECTIONS.map((s) => {
+      const tr = totalSection(jour, s.cle);
+      const obj = objectifRepas(s.cle, o);
+      const pcr = pcBarre(tr.kcal, obj);
+      return `<div class="macro-ligne repas-ligne ${tr.kcal > obj * 1.1 && obj ? 'depasse' : ''}">
+        <div class="macro-haut"><span>${s.icone} ${s.nom}</span><span><b>${fmt(tr.kcal, 0)}</b> / ${fmt(obj, 0)} kcal
+          <button type="button" class="btn-plus-mini" data-action="ajouter-repas" data-cle="${s.cle}" aria-label="Ajouter au ${s.nom.toLowerCase()}">＋</button></span></div>
+        <div class="barre"><div style="width:${pcr}%" data-depart="${dernier['r_' + s.cle] || 0}%"></div></div>
       </div>`;
-    const notee = Recompenses.journee();
+    }).join('');
     const res = `<section class="carte carte-nutri-jour" data-action="ouvrir-nutrition" role="link" tabindex="0" aria-label="Nutrition du jour : ${fmt(t.kcal, 0)} kilocalories sur ${fmt(o.kcal, 0)}. Ouvrir l'onglet Nutrition">
       <div class="carte-titre-ligne">
         <h2>Nutrition</h2>
@@ -95,21 +101,16 @@ const Accueil = (() => {
         </svg>
         <div class="jauge-centre">
           <b class="jauge-valeur" data-cible="${Math.round(t.kcal)}">${fmt(t.kcal, 0)}</b>
-          <span>sur ${fmt(o.kcal, 0)} kcal</span>
+          <button type="button" class="jauge-objectif" data-action="objectif-kcal" aria-label="Modifier mon objectif de calories (${fmt(o.kcal, 0)} kcal)">sur <u>${fmt(o.kcal, 0)}</u> kcal ✎</button>
         </div>
       </div>
       <p class="jauge-reste">${reste >= 0 ? `Reste <b>${fmt(reste, 0)} kcal</b>` : `<b>${fmt(-reste, 0)} kcal</b> au-dessus de l’objectif`}</p>
-      <div class="macros-jour">
-        ${barre(t.p, o.p, 'p', 'Protéines')}
-        ${barre(t.l, o.l, 'l', 'Lipides')}
-        ${barre(t.g, o.g, 'g', 'Glucides')}
-      </div>
-      ${notee
-        ? `<p class="journee-notee">✅ Journée validée <button class="btn-lien-petit" data-action="journee-annuler">annuler</button></p>`
-        : '<button class="btn btn-secondaire btn-large btn-valider-jour" data-action="journee-noter">Valider ma journée</button>'}
+      <div class="macros-jour repas-jour">${repas}</div>
+      <p class="aide journee-auto">La journée s’enregistre toute seule à minuit.</p>
     </section>`;
     // Mémorise pour la prochaine animation
-    dernier = { ...dernier, pc, p: pcBarre(t.p, o.p), l: pcBarre(t.l, o.l), g: pcBarre(t.g, o.g) };
+    dernier = { ...dernier, pc };
+    SECTIONS.forEach((s) => { dernier['r_' + s.cle] = pcBarre(totalSection(jour, s.cle).kcal, objectifRepas(s.cle, o)); });
     return res;
   }
 
@@ -150,19 +151,23 @@ const Accueil = (() => {
     // La fatigue baisse en continu : la carte est recalculée chaque minute tant qu'elle est visible
     setInterval(() => {
       const c = $('#accueil-contenu .carte-fatigue');
-      if (c && !document.hidden && c.offsetParent !== null) afficherFatigue();
+      if (c && !document.hidden && c.offsetParent !== null && !Corps.zoomActif(c)) afficherFatigue();
     }, 60e3);
     const zone = $('#accueil-contenu');
+    // Carte des muscles : grandes zones tactiles, muscle le plus proche, zoom (voir corps.js)
+    Corps.brancherTactile(zone, (m) => CarteMuscles.detail(m));
     zone.addEventListener('click', (ev) => {
-      // Muscle touché sur la carte de fatigue
-      const muscle = ev.target.closest('.corps-fatigue [data-muscle]');
-      if (muscle) { CarteMuscles.detail(muscle.dataset.muscle); return; }
+      // Muscle de la liste sous la carte
+      const muscle = ev.target.closest('[data-action="muscle"]');
+      if (muscle) { IOS.haptique('selection'); CarteMuscles.detail(muscle.dataset.muscle); return; }
       const aller = ev.target.closest('[data-aller]');
       if (aller) { allerA(aller.dataset.aller); return; }
       const b = ev.target.closest('[data-action]');
       if (!b || b.tagName === 'SELECT') return;
       const a = b.dataset.action;
-      if (a === 'ouvrir-nutrition') { modeNutrition = 'jour'; allerA('ecran-menu'); }
+      if (a === 'objectif-kcal') { modifierObjectifKcal(); return; }
+      if (a === 'ajouter-repas') { allerAuJour(null); allerA('ecran-menu'); apresFeuille(() => choisirAliment(b.dataset.cle)); return; }
+      if (a === 'ouvrir-nutrition') { allerAuJour(null); allerA('ecran-menu'); }
       if (a === 'fatigue-calcul') { Fatigue.ouvrirExplications(); return; }
       if (a === 'courbatures') {
         const q = b.closest('[data-seance]');
@@ -177,8 +182,6 @@ const Accueil = (() => {
       if (a === 'badges') Recompenses.pageBadges();
       if (a === 'chat-ia') CoachIA.ouvrir();
       if (a === 'fermer-bulle') { Coach.fermerMessageAccueil(); afficher(); }
-      if (a === 'journee-noter') { Recompenses.noterJournee(); IOS.haptique('succes'); afficher(); toast('Journée validée ✓'); }
-      if (a === 'journee-annuler') { Recompenses.annulerJournee(); afficher(); }
       if (a === 'rappel-plus-tard') { Mensurations.reporterRappel(); afficher(); toast('D’accord, je te le redemanderai dans une semaine'); }
     });
     // Clavier : Entrée sur la carte nutrition ou sur un muscle
@@ -186,7 +189,7 @@ const Accueil = (() => {
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
       const muscle = ev.target.closest('.corps-fatigue [data-muscle]');
       if (muscle) { ev.preventDefault(); CarteMuscles.detail(muscle.dataset.muscle); return; }
-      if (ev.target.matches('.carte-nutri-jour')) { ev.preventDefault(); modeNutrition = 'jour'; allerA('ecran-menu'); }
+      if (ev.target.matches('.carte-nutri-jour')) { ev.preventDefault(); allerAuJour(null); allerA('ecran-menu'); }
     });
     zone.addEventListener('change', (ev) => {
       const t = ev.target;

@@ -302,7 +302,10 @@ const Sync = (() => {
   /* ---------- Nutrition (gardée dans localStorage par app.js) ---------- */
   const lireNutrition = () => JSON.parse(JSON.stringify(etat));
   function appliquerNutrition(data, maj) {
-    etat = valider(data);
+    const distant = valider(data);
+    // Produits : chacun garde TA dernière version (voir fusionnerProduits dans js/nutrition.js)
+    Object.assign(distant, fusionnerProduits(etat, distant));
+    etat = distant;
     ecrireMaintenant();
     localStorage.setItem('mpr_nutrition_maj', String(maj));
   }

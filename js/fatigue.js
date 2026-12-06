@@ -274,6 +274,21 @@ const Fatigue = (() => {
 
   /* ---------- Carte de l'accueil ---------- */
 
+  /** Liste des muscles, du plus fatigué au plus reposé (avec le %) */
+  function htmlListe(et = etat()) {
+    const lignes = Corps.LISTE.map((m) => ({ m, ...et[m] }))
+      .sort((a, b) => b.pourcent - a.pourcent || MUSCLES[a.m].localeCompare(MUSCLES[b.m]))
+      .map((x) => `<li><button type="button" data-action="muscle" data-muscle="${x.m}">
+        <span class="pastille-etat" style="background:var(--fatigue-${x.palier})"></span>
+        <span class="nom">${esc(MUSCLES[x.m])}</span>
+        <span class="mini-barre"><i style="width:${Math.min(100, x.pourcent)}%;background:var(--fatigue-${x.palier})"></i></span>
+        <b class="valeur">${x.pourcent} %</b></button></li>`);
+    // Les 5 plus fatigués sont visibles ; les autres d'un appui
+    return `<div class="liste-fatigue"><p class="titre-liste">Du plus fatigué au plus reposé</p>
+      <ul class="liste-muscles">${lignes.slice(0, 5).join('')}</ul>
+      <details><summary>Voir les ${lignes.length - 5} autres muscles</summary><ul class="liste-muscles">${lignes.slice(5).join('')}</ul></details></div>`;
+  }
+
   /** Carte de l'accueil : corps (face OU dos, bascule d'un appui), légende, muscles prêts */
   function htmlAccueil(vue = 'face') {
     const et = etat();
@@ -294,9 +309,10 @@ const Fatigue = (() => {
         <div class="corps-cote">
           ${htmlLegende()}
           <p class="muscles-prets">${textePrets(et)}</p>
-          <p class="aide">Touche un muscle pour le détail.</p>
+          <p class="aide">Touche un muscle pour le détail · double appui ou pince pour zoomer.</p>
         </div>
       </div>
+      ${htmlListe(et)}
       ${htmlQuestion()}
       <p class="aide mention-fatigue">${MENTION} <button type="button" class="btn-lien-texte" data-action="fatigue-calcul">Comment c’est calculé ?</button></p>
     </section>`;

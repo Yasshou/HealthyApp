@@ -19,12 +19,13 @@
 
 const CLE_STOCKAGE = 'mpr_donnees_v1';
 
+/* Les 4 repas de la journée (v3.7). Les anciennes rubriques « Compléments »
+   et « Autres » sont regroupées dans « Collation » (voir js/nutrition.js). */
 const SECTIONS = [
-  { cle: 'petitdej',    nom: 'Petit-déjeuner', icone: '☀️' },
-  { cle: 'dejeuner',    nom: 'Déjeuner',       icone: '🍽️' },
-  { cle: 'diner',       nom: 'Dîner',          icone: '🌙' },
-  { cle: 'complements', nom: 'Compléments',    icone: '💪' },
-  { cle: 'autres',      nom: 'Autres',         icone: '🍎' }
+  { cle: 'petitdej',  nom: 'Petit-déjeuner', icone: '☀️' },
+  { cle: 'dejeuner',  nom: 'Déjeuner',       icone: '🍽️' },
+  { cle: 'diner',     nom: 'Dîner',          icone: '🌙' },
+  { cle: 'collation', nom: 'Collation',      icone: '🍎' }
 ];
 
 const MACROS = [
@@ -37,7 +38,6 @@ const MACROS = [
 const OBJECTIFS_DEFAUT = { kcal: 2000, p: 140, l: 65, g: 210 };
 
 let etat = null;            // toutes les données enregistrées
-let retourLigne = null;     // ligne à remplir après l'ajout d'un produit OFF
 
 /* ---------- 2. Outils ---------- */
 
@@ -113,84 +113,6 @@ function calculer(aliment, grammes) {
 const additionner = (a, b) => ({ p: a.p + b.p, l: a.l + b.l, g: a.g + b.g, kcal: a.kcal + b.kcal });
 const ZERO = () => ({ p: 0, l: 0, g: 0, kcal: 0 });
 
-/** Menu actuellement affiché */
-const menuActif = () => etat.menus.find((m) => m.id === etat.menuActifId) || etat.menus[0];
-
-/* ---------- Journée en cours et historique ----------
-   etat.jour = ce que je mange AUJOURD'HUI : { date, menuId, sections }.
-   Chaque nouvelle journée part d'une copie du menu type choisi ; on la
-   modifie librement sans toucher au menu type. Au changement de jour
-   (minuit, heure du téléphone), la journée finie est enregistrée dans
-   l'historique (collection 'journal' : un document par jour, avec le
-   détail des aliments, synchronisé en ligne comme le reste). */
-let modeNutrition = 'jour';   // 'jour' (ma journée) | 'menus' (mes menus types)
-const menuEdite = () => (modeNutrition === 'jour' && etat.jour ? etat.jour : menuActif());
-
-/** Copie des lignes d'un menu (nouveaux identifiants) */
-function copierSections(sections) {
-  const copie = {};
-  for (const s of SECTIONS) copie[s.cle] = (sections?.[s.cle] || []).map((l) => ({ id: nouvelId('l'), alimentId: l.alimentId || null, grammes: lireNombre(l.grammes) ?? 0 }));
-  return copie;
-}
-const nouveauJour = (date, menu = menuActif()) => ({ date, menuId: menu.id, sections: copierSections(menu.sections) });
-const jourAvecAliments = (jour) => SECTIONS.some((s) => (jour.sections[s.cle] || []).some((l) => l.alimentId));
-
-/** Photo d'une journée pour l'historique : aliments (nom, grammes, macros) + totaux */
-function instantaneJour(jour) {
-  const sections = {};
-  for (const s of SECTIONS) {
-    sections[s.cle] = (jour.sections[s.cle] || []).map((l) => {
-      const a = trouverAliment(l.alimentId);
-      if (!a) return null;
-      const v = calculer(a, l.grammes);
-      return { alimentId: l.alimentId, nom: a.nom, marque: a.marque || '', grammes: arrondi(l.grammes, 1), p: arrondi(v.p, 1), l: arrondi(v.l, 1), g: arrondi(v.g, 1), kcal: Math.round(v.kcal) };
-    }).filter(Boolean);
-  }
-  const t = totalJour(jour);
-  return {
-    id: 'j_' + jour.date, date: jour.date, menu: etat.menus.find((m) => m.id === jour.menuId)?.nom || '',
-    kcal: Math.round(t.kcal), p: Math.round(t.p), l: Math.round(t.l), g: Math.round(t.g),
-    objectifs: { ...etat.objectifs }, sections
-  };
-}
-
-/**
- * Enregistre une journée dans l'historique.
- * valide : true = « journée validée » (bouton de l'accueil), false = non,
- *          undefined = on garde ce qui était déjà noté.
- * maj : date de la version (une version plus récente venue d'un autre appareil n'est pas écrasée).
- */
-function enregistrerJournal(jour, valide, maj = Date.now()) {
-  const id = 'j_' + jour.date;
-  const ex = Base.brut('journal', id);
-  const existe = ex && !ex.suppr;
-  if (existe && ex.maj > maj) return;
-  const v = valide ?? (existe ? ex.data.valide !== false : false);
-  return Base.mettre('journal', { ...instantaneJour(jour), valide: v }, maj);
-}
-
-/** Changement de jour : archive la journée finie et en démarre une nouvelle. → true si changé */
-function verifierJour() {
-  const d = aujourdhui();
-  if (etat.jour?.date === d) return false;
-  if (etat.jour?.date && etat.jour.date > d) return false;      // horloge du téléphone reculée : on ne touche à rien
-  if (etat.jour?.date && jourAvecAliments(etat.jour)) {
-    // Date de version = dernière vraie modification (pas « maintenant ») : si un autre
-    // appareil a une version plus complète de cette journée, c'est elle qui est gardée.
-    enregistrerJournal(etat.jour, undefined, Number(localStorage.getItem(CLE_MAJ_NUTRITION)) || Date.now());
-  }
-  etat.jour = nouveauJour(d);
-  ecrireMaintenant();   // écriture automatique : ne compte pas comme une modification de l'utilisateur
-  return true;
-}
-
-function totalSection(menu, cle) {
-  return menu.sections[cle].reduce((t, ligne) => additionner(t, calculer(trouverAliment(ligne.alimentId), ligne.grammes)), ZERO());
-}
-function totalJour(menu) {
-  return SECTIONS.reduce((t, s) => additionner(t, totalSection(menu, s.cle)), ZERO());
-}
-
 /* ---------- 3. Sauvegarde ---------- */
 
 /** Crée un menu à partir du modèle « Jour type » (ou vide) */
@@ -201,10 +123,13 @@ function creerMenu(nom, modele = null) {
   }
   return { id: nouvelId('m'), nom, sections };
 }
+/* Les « menus types » ont été supprimés de l'écran (v3.7) ; etat.menus reste
+   dans les données (anciennes sauvegardes, synchronisation) mais n'est plus affiché. */
 
 function etatInitial() {
   const jourType = creerMenu('Jour type', MENU_JOUR_TYPE);
-  return { version: 1, objectifs: { ...OBJECTIFS_DEFAUT }, produits: [], menus: [jourType], menuActifId: jourType.id, theme: 'auto', style: 'boxe' };
+  return { version: 1, objectifs: { ...OBJECTIFS_DEFAUT }, produits: [], menus: [jourType], menuActifId: jourType.id, theme: 'auto', style: 'boxe',
+    modeObjectifs: 'guide', repartition: { ...REPARTITION_DEFAUT }, recents: [], favoris: [], planifies: {}, produitsSuppr: {} };
 }
 
 /** Vérifie et complète des données lues (stockage ou import) */
@@ -212,13 +137,8 @@ function valider(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.menus) || !d.menus.length) throw new Error('Fichier non reconnu');
   d.objectifs = { ...OBJECTIFS_DEFAUT, ...(d.objectifs || {}) };
   d.produits = Array.isArray(d.produits) ? d.produits.filter((p) => p && p.id && p.nom) : [];
-  const normaliserSections = (m) => {
-    m.sections = m.sections || {};
-    for (const s of SECTIONS) {
-      m.sections[s.cle] = (Array.isArray(m.sections[s.cle]) ? m.sections[s.cle] : [])
-        .map((l) => ({ id: l.id || nouvelId('l'), alimentId: l.alimentId || null, grammes: lireNombre(l.grammes) ?? 0 }));
-    }
-  };
+  // Anciennes rubriques (Compléments, Autres) regroupées dans Collation : rien n'est perdu
+  const normaliserSections = (m) => { m.sections = sectionsNormalisees(m.sections); };
   d.menus.forEach((m) => {
     m.id = m.id || nouvelId('m');
     m.nom = m.nom || 'Menu';
@@ -228,6 +148,15 @@ function valider(d) {
   // Journée en cours (ajoutée en version 2.5)
   if (d.jour && typeof d.jour === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(d.jour.date)) normaliserSections(d.jour);
   else delete d.jour;
+  // v3.7 : objectifs guidés / personnalisés, répartition des repas, récents, favoris, jours planifiés
+  d.modeObjectifs = ['guide', 'perso'].includes(d.modeObjectifs) ? d.modeObjectifs : 'perso';   // anciens utilisateurs : on garde leurs objectifs
+  d.repartition = { ...REPARTITION_DEFAUT, ...(d.repartition || {}) };
+  d.recents = Array.isArray(d.recents) ? d.recents.filter((r) => r && r.id) : [];
+  d.favoris = Array.isArray(d.favoris) ? d.favoris.filter(Boolean) : [];
+  d.produitsSuppr = d.produitsSuppr && typeof d.produitsSuppr === 'object' ? d.produitsSuppr : {};
+  const planifies = {};
+  for (const [date, j] of Object.entries(d.planifies || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(date) && j) planifies[date] = { date, sections: sectionsNormalisees(j.sections) };
+  d.planifies = planifies;
   d.theme = ['auto', 'light', 'dark'].includes(d.theme) ? d.theme : 'auto';
   d.style = STYLES_THEME.some((x) => x.id === d.style) ? d.style : 'boxe';
   d.version = 1;
@@ -268,571 +197,6 @@ function ecrireMaintenant() {
   catch { toast('⚠️ Impossible d\'enregistrer : stockage du téléphone plein ?'); }
 }
 
-/* ---------- 4. Écran Menu ---------- */
-
-/** Haut de l'écran Menu : « Aujourd'hui » ou « Menus types » + choix du menu */
-function afficherChoixMenu() {
-  const jour = modeNutrition === 'jour' && etat.jour;
-  const choisi = jour ? etat.jour.menuId : etat.menuActifId;
-  const options = etat.menus.map((m) => `<option value="${esc(m.id)}" ${m.id === choisi ? 'selected' : ''}>${esc(m.nom)}</option>`).join('');
-  const dateLongue = jour ? new Date(etat.jour.date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-  $('#choix-menu').innerHTML = `
-    <div class="segment" role="radiogroup" aria-label="Que veux-tu modifier ?">
-      <button type="button" role="radio" data-mode="jour" aria-checked="${!!jour}">Aujourd’hui</button>
-      <button type="button" role="radio" data-mode="menus" aria-checked="${!jour}">Menus types</button>
-    </div>
-    <div class="list list-strong inset list-dividers-ios liste-ios">
-      <ul>
-        ${jour ? `<li class="item-content ligne-jour"><div class="item-inner">
-          <button type="button" class="btn-icone fleche-jour" data-action="jour-precedent" aria-label="Voir le jour précédent">‹</button>
-          <div class="item-title">Aujourd’hui <small class="date-jour">${esc(dateLongue)}</small></div>
-          <button type="button" class="btn-icone fleche-jour" disabled aria-label="Jour suivant (pas encore arrivé)">›</button>
-        </div></li>` : ''}
-        <li><label class="item-content" for="select-menu"><div class="item-inner">
-          <div class="item-title">${jour ? 'Partie du menu' : 'Menu type'}</div>
-          <div class="item-after"><select id="select-menu" class="select-ligne">${options}</select></div>
-        </div></label></li>
-        <li><a class="item-link item-content" role="button" tabindex="0" data-action="${jour ? 'historique' : 'gerer'}"><div class="item-inner"><div class="item-title">${jour ? 'Historique' : 'Gérer les menus'}</div></div></a></li>
-      </ul>
-    </div>
-    <p class="pied-liste">${jour
-      ? 'Note ici ce que tu manges vraiment aujourd’hui : ton menu type ne change pas. À minuit, la journée est rangée dans l’historique.'
-      : 'Tes menus types servent de modèle : chaque nouvelle journée part du menu choisi. Les modifier ne change pas ta journée en cours.'}</p>`;
-  $('#titre-total').textContent = jour ? 'Total de la journée' : 'Total du menu type';
-  $('#btn-csv-menu').textContent = jour ? 'Exporter cette journée (CSV)' : 'Exporter ce menu (CSV)';
-}
-
-/** Remplace la journée d'aujourd'hui par un menu type (après confirmation) */
-async function repartirDuMenu(idMenu) {
-  const menu = etat.menus.find((m) => m.id === idMenu);
-  if (!menu) return;
-  if (jourAvecAliments(etat.jour) && !(await confirmer('Repartir de ce menu ?',
-    `Ta journée d’aujourd’hui sera remplacée par le menu « ${esc(menu.nom)} ».`, 'Remplacer', false))) { afficherChoixMenu(); return; }
-  etat.jour = nouveauJour(etat.jour.date, menu);
-  etat.menuActifId = menu.id;           // ce menu servira aussi de base les jours suivants
-  sauvegarder();
-  afficherMenu();
-  toast('Journée repartie du menu « ' + menu.nom + ' »');
-}
-
-/* Repas dépliés (petit-déjeuner, déjeuner…) : simple préférence d'affichage,
-   gardée sur ce téléphone. Par défaut, tous les repas sont repliés. */
-const CLE_SECTIONS_OUVERTES = 'mpr_sections_ouvertes';
-const sectionsOuvertes = new Set((() => { try { return JSON.parse(localStorage.getItem(CLE_SECTIONS_OUVERTES)) || []; } catch { return []; } })());
-
-/** Ouvre ou referme un repas (touche sur sa ligne de titre) */
-function basculerSection(elRepas, ouvrir = !sectionsOuvertes.has(elRepas.dataset.section)) {
-  memoriserSection(elRepas.dataset.section, ouvrir);
-  elRepas.classList.toggle('repliee', !ouvrir);
-  elRepas.querySelector('[data-action="replier"]').setAttribute('aria-expanded', String(ouvrir));
-}
-function memoriserSection(cle, ouvrir) {
-  if (ouvrir) sectionsOuvertes.add(cle); else sectionsOuvertes.delete(cle);
-  try { localStorage.setItem(CLE_SECTIONS_OUVERTES, JSON.stringify([...sectionsOuvertes])); } catch { /* sans importance */ }
-}
-
-/**
- * Construit les repas, façon liste « Réglages » d'iPhone :
- * une ligne de titre (touche = déplier), une ligne par aliment
- * (touche = modifier, glisser à gauche = dupliquer / supprimer,
- * appui long = menu), puis « Ajouter un aliment ».
- */
-function afficherMenu() {
-  const menu = menuEdite();
-  afficherChoixMenu();
-  $('#sections').innerHTML = SECTIONS.map((s) => {
-    const ouvert = sectionsOuvertes.has(s.cle);
-    return `
-    <section class="repas ${ouvert ? '' : 'repliee'}" data-section="${s.cle}" aria-label="${s.nom}">
-      <div class="list list-strong inset list-dividers-ios liste-ios liste-repas">
-        <ul>
-          <li class="repas-entete">
-            <a class="item-link item-content" role="button" tabindex="0" data-action="replier" aria-expanded="${ouvert}">
-              <div class="item-inner"><div class="item-title">${s.nom}</div><div class="item-after" data-resume></div></div>
-            </a>
-          </li>
-          ${menu.sections[s.cle].map((l) => htmlLigne(l)).join('')}
-          <li class="ligne-ajout"><a class="item-content" role="button" tabindex="0" data-action="ajouter">
-            <div class="item-media"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></div>
-            <div class="item-inner"><div class="item-title">Ajouter un aliment</div></div>
-          </a></li>
-        </ul>
-      </div>
-      <p class="pied-liste sous-total" data-sous-total></p>
-    </section>`;
-  }).join('');
-  majTotaux();
-}
-
-/** Petit texte sous le nom : quantité, grammes, macros */
-function detailLigne(a, ligne, v) {
-  if (!a) return ligne.alimentId ? 'Ce produit a été supprimé de Mes produits' : '';
-  const morceaux = [];
-  if (a.piece > 0) morceaux.push(`${String(arrondi(ligne.grammes / a.piece, 2)).replace('.', ',')} ${a.unite || 'portion'}`);
-  morceaux.push(`${fmt(ligne.grammes, 0)} g`);
-  morceaux.push(`P ${fmt(v.p)} · L ${fmt(v.l)} · G ${fmt(v.g)}`);
-  return morceaux.join(' · ');
-}
-
-function htmlLigne(ligne) {
-  const a = trouverAliment(ligne.alimentId);
-  const nom = a ? esc(a.nom) : (ligne.alimentId ? 'Produit supprimé' : 'Choisir un aliment…');
-  const v = calculer(a, ligne.grammes);
-  return `
-    <li class="swipeout ligne-aliment ${a ? '' : 'ligne-vide'}" data-ligne="${esc(ligne.id)}">
-      <div class="swipeout-content">
-        <a class="item-content" role="button" tabindex="0" data-action="editer" aria-label="${nom}, ${fmt(v.kcal, 0)} kilocalories. Modifier">
-          <div class="item-inner">
-            <div class="item-title">${nom}${a?.marque ? ` <span class="marque">${esc(a.marque)}</span>` : ''}
-              <div class="item-footer">${esc(detailLigne(a, ligne, v))}</div></div>
-            <div class="item-after"><span class="kcal-ligne"><b>${fmt(v.kcal, 0)}</b> kcal</span></div>
-          </div>
-        </a>
-      </div>
-      <div class="swipeout-actions-right">
-        <a class="color-gray" data-action="dupliquer">Dupliquer</a>
-        <a class="color-red" data-action="supprimer">Supprimer</a>
-      </div>
-    </li>`;
-}
-
-/** Trouve une ligne dans le menu actif */
-function trouverLigne(cleSection, idLigne) {
-  return menuEdite().sections[cleSection].find((l) => l.id === idLigne);
-}
-
-function htmlChiffres(t, classe = '') {
-  return MACROS.map((m) => `<div class="chiffre ${classe}"><b>${fmtMacro(m.cle, t[m.cle])}</b><span>${m.cle === 'kcal' ? 'kcal' : m.nom + ' (g)'}</span></div>`).join('');
-}
-
-/** Sous-totaux, total du jour, barre fixe et barres de progression */
-function majTotaux() {
-  const menu = menuEdite();
-  for (const s of SECTIONS) {
-    const t = totalSection(menu, s.cle);
-    const el = $(`.repas[data-section="${s.cle}"] [data-sous-total]`);
-    if (el) el.textContent = `Sous-total : ${fmt(t.kcal, 0)} kcal · P ${fmt(t.p)} g · L ${fmt(t.l)} g · G ${fmt(t.g)} g`;
-    // Petit résumé à côté du nom du repas (visible même replié)
-    const resume = $(`.repas[data-section="${s.cle}"] [data-resume]`);
-    const nb = menu.sections[s.cle].filter((l) => l.alimentId).length;
-    if (resume) resume.textContent = nb ? `${nb} aliment${nb > 1 ? 's' : ''} · ${fmt(t.kcal, 0)} kcal` : 'vide';
-  }
-  const t = totalJour(menu);
-  const o = etat.objectifs;
-
-  // Barre fixe en haut de l'écran
-  $('#barre-totaux').innerHTML = MACROS.map((m) => {
-    const pc = o[m.cle] ? (t[m.cle] / o[m.cle]) * 100 : 0;
-    return `<div class="mini ${classeProgression(m.cle, pc)}">
-      <div class="mini-val"><b>${fmtMacro(m.cle, t[m.cle])}</b><span>/${fmt(o[m.cle], 0)} ${m.court}</span></div>
-      <div class="barre"><div style="width:${Math.min(pc, 100)}%"></div></div>
-    </div>`;
-  }).join('');
-
-  // Bloc TOTAL
-  $('#total-chiffres').innerHTML = htmlChiffres(t, 'gros');
-  $('#progressions').innerHTML = MACROS.map((m) => {
-    const pc = o[m.cle] ? (t[m.cle] / o[m.cle]) * 100 : 0;
-    const reste = o[m.cle] - t[m.cle];
-    const texte = reste >= 0 ? `reste ${fmtMacro(m.cle, reste)} ${m.unite}` : `+${fmtMacro(m.cle, -reste)} ${m.unite} au-dessus`;
-    return `<div class="progression ${classeProgression(m.cle, pc)}">
-      <div class="progression-haut"><span>${m.nom}</span><span>${fmtMacro(m.cle, t[m.cle])} / ${fmt(o[m.cle], 0)} ${m.unite} · <b>${fmt(pc, 0)} %</b></span></div>
-      <div class="barre"><div style="width:${Math.min(pc, 100)}%"></div></div>
-      <div class="progression-bas">${texte}</div>
-    </div>`;
-  }).join('');
-}
-
-/** Couleur de la barre : vert si on est dans l'objectif, orange si on le dépasse nettement */
-function classeProgression(cle, pc) {
-  if (cle === 'p') return pc >= 90 ? 'ok' : 'encours';
-  if (pc > 110) return 'trop';
-  if (pc >= 90) return 'ok';
-  return 'encours';
-}
-
-/** Gestion des touches dans les repas (délégation d'événements) */
-function brancherMenu() {
-  const conteneur = $('#sections');
-
-  conteneur.addEventListener('click', (e) => {
-    const bouton = e.target.closest('[data-action]');
-    if (!bouton || !conteneur.contains(bouton)) return;
-    const elRepas = bouton.closest('.repas');
-    const cleSection = elRepas.dataset.section;
-    const elLigne = bouton.closest('.ligne-aliment');
-    const action = bouton.dataset.action;
-    if (action === 'replier') { basculerSection(elRepas); IOS.haptique('selection'); }
-    if (action === 'ajouter') choisirAliment(cleSection, null);
-    if (action === 'editer') editerLigne(cleSection, elLigne.dataset.ligne);
-    if (action === 'dupliquer') dupliquerLigne(cleSection, elLigne.dataset.ligne);
-    if (action === 'supprimer') supprimerLigne(cleSection, elLigne);
-  });
-
-  // Appui long sur un aliment : menu Modifier / Changer / Dupliquer / Supprimer
-  IOS.appuiLong(conteneur, '.ligne-aliment', async (li) => {
-    const cle = li.closest('.repas').dataset.section;
-    const id = li.dataset.ligne;
-    const choix = await IOS.menuContextuel(li, [
-      { id: 'editer', texte: 'Modifier la quantité', icone: IOS.ICONES.crayon },
-      { id: 'changer', texte: 'Changer d’aliment', icone: IOS.ICONES.echange },
-      { id: 'dupliquer', texte: 'Dupliquer', icone: IOS.ICONES.copie },
-      { id: 'supprimer', texte: 'Supprimer', icone: IOS.ICONES.corbeille, danger: true }
-    ]);
-    if (choix === 'editer') editerLigne(cle, id);
-    if (choix === 'changer') choisirAliment(cle, id);
-    if (choix === 'dupliquer') dupliquerLigne(cle, id);
-    if (choix === 'supprimer') supprimerLigne(cle, li);
-  });
-
-  // Haut de l'écran : Aujourd'hui / Menus types, choix du menu, historique
-  const choix = $('#choix-menu');
-  choix.addEventListener('change', (e) => {
-    if (e.target.id !== 'select-menu') return;
-    if (modeNutrition === 'jour' && etat.jour) { repartirDuMenu(e.target.value); return; }
-    etat.menuActifId = e.target.value;
-    sauvegarder();
-    afficherMenu();
-  });
-  choix.addEventListener('click', (e) => {
-    const b = e.target.closest('button, a[data-action]');
-    if (!b) return;
-    if (b.dataset.mode && b.dataset.mode !== modeNutrition) { modeNutrition = b.dataset.mode; afficherMenu(); }
-    if (b.dataset.action === 'gerer') actionsMenu();
-    if (b.dataset.action === 'historique') ouvrirHistorique();
-    if (b.dataset.action === 'jour-precedent') ouvrirHistorique(DateLocale.decalerJour(etat.jour?.date || aujourdhui(), -1));
-  });
-
-  $('#btn-csv-menu').addEventListener('click', exporterCSV);
-}
-
-/** Supprime un aliment d'un repas (la ligne se replie en douceur) */
-function supprimerLigne(cleSection, elLigne) {
-  const menu = menuEdite();
-  menu.sections[cleSection] = menu.sections[cleSection].filter((l) => l.id !== elLigne.dataset.ligne);
-  sauvegarder();
-  IOS.haptique('leger');
-  if (IOS.app && elLigne.isConnected) IOS.app.swipeout.delete(elLigne, majTotaux);
-  else { if (elLigne.parentNode) elLigne.parentNode.removeChild(elLigne); majTotaux(); }
-}
-
-/** Copie un aliment juste en dessous (même quantité) */
-function dupliquerLigne(cleSection, idLigne) {
-  const lignes = menuEdite().sections[cleSection];
-  const i = lignes.findIndex((l) => l.id === idLigne);
-  if (i < 0) return;
-  lignes.splice(i + 1, 0, { ...lignes[i], id: nouvelId('l') });
-  sauvegarder();
-  afficherMenu();
-  IOS.haptique('leger');
-  toast('Aliment dupliqué');
-}
-
-/** Attend la fin de l'animation de fermeture d'une feuille avant d'en ouvrir une autre */
-const apresFeuille = (fn) => setTimeout(fn, IOS.reduireAnimations() ? 0 : 320);
-
-/**
- * Feuille « quantité » d'un aliment : grammes (et portions) avec des
- * boutons − / +, chiffres mis à jour en direct. OK enregistre,
- * glisser vers le bas annule.
- */
-async function editerLigne(cleSection, idLigne) {
-  const ligne = trouverLigne(cleSection, idLigne);
-  if (!ligne) return;
-  const a = trouverAliment(ligne.alimentId);
-  if (!a) { choisirAliment(cleSection, idLigne); return; }
-  const piece = a.piece > 0;
-  let grammes = ligne.grammes || 0;
-  const pas = (cible, libelle, id, aria) => `
-    <div class="pas-a-pas">
-      <button type="button" data-delta="${cible === 'qte' ? -0.5 : -10}" data-cible="${cible}" aria-label="Moins ${libelle}">−</button>
-      <input id="${id}" type="text" inputmode="decimal" min="0" step="any" aria-label="${aria}" enterkeyhint="done">
-      <button type="button" data-delta="${cible === 'qte' ? 0.5 : 10}" data-cible="${cible}" aria-label="Plus ${libelle}">+</button>
-    </div>`;
-  const promesse = ouvrirModale(`
-    <div class="feuille-barre">
-      <button type="button" class="btn-barre" data-valeur="">Annuler</button>
-      <h2>${esc(a.nom)}${a.marque ? `<small>${esc(a.marque)}</small>` : ''}</h2>
-      <button type="button" class="btn-barre gras" data-valeur="ok">OK</button>
-    </div>
-    <div class="list list-strong inset list-dividers-ios liste-ios">
-      <ul>
-        ${piece ? `<li class="item-content"><div class="item-inner">
-          <div class="item-title">${esc(a.unite || 'portion')}<div class="item-footer">${fmt(a.piece)} g l’unité</div></div>
-          <div class="item-after">${pas('qte', 'une demi-portion', 'edit-qte', 'Quantité')}</div></div></li>` : ''}
-        <li class="item-content"><div class="item-inner">
-          <div class="item-title">Grammes</div>
-          <div class="item-after">${pas('g', '10 grammes', 'edit-g', 'Grammes')}</div></div></li>
-      </ul>
-    </div>
-    <div class="total-chiffres" id="edit-chiffres" aria-live="polite"></div>
-    <div class="list list-strong inset list-dividers-ios liste-ios">
-      <ul>
-        <li><a class="item-link item-content" role="button" tabindex="0" data-valeur="changer"><div class="item-inner"><div class="item-title texte-accent">Changer d’aliment</div></div></a></li>
-        <li><a class="item-content" role="button" tabindex="0" data-valeur="supprimer"><div class="item-inner"><div class="item-title texte-danger">Supprimer de ce repas</div></div></a></li>
-      </ul>
-    </div>`);
-  const chG = $('#edit-g'), chQ = $('#edit-qte');
-  const zone = chG.closest('.modale-contenu');
-  const maj = (source) => {
-    if (source !== 'g') chG.value = arrondi(grammes, 1) || '';
-    if (chQ && source !== 'qte') chQ.value = arrondi(grammes / a.piece, 2) || '';
-    $('#edit-chiffres').innerHTML = htmlChiffres(calculer(a, grammes));
-  };
-  maj();
-  zone.addEventListener('input', (e) => {
-    const n = lireNombre(e.target.value) ?? 0;
-    if (e.target === chG) { grammes = n; maj('g'); }
-    if (e.target === chQ) { grammes = n * a.piece; maj('qte'); }
-  });
-  zone.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-delta]');
-    if (!b) return;
-    const d = Number(b.dataset.delta);
-    grammes = b.dataset.cible === 'qte'
-      ? Math.max(0, arrondi(grammes / a.piece, 2) + d) * a.piece
-      : Math.max(0, Math.round((grammes + d) / 10) * 10);
-    IOS.haptique('selection');
-    maj();
-  });
-  zone.addEventListener('focusin', (e) => { if (e.target.matches('input')) e.target.select(); });
-  zone.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); fermerModale('ok'); } });
-
-  const choix = await promesse;
-  if (choix === 'ok') { ligne.grammes = grammes; sauvegarder(); afficherMenu(); IOS.haptique('leger'); }
-  if (choix === 'changer') apresFeuille(() => choisirAliment(cleSection, idLigne));
-  if (choix === 'supprimer') { const li = $(`.ligne-aliment[data-ligne="${idLigne}"]`); if (li) supprimerLigne(cleSection, li); }
-}
-
-/** Petit menu « Gérer » : nouveau, dupliquer, renommer, supprimer */
-async function actionsMenu() {
-  const menu = menuActif();
-  const choix = await ouvrirModale(`
-    <h2>Gérer les menus</h2>
-    <p class="aide">Menu actuel : <b>${esc(menu.nom)}</b></p>
-    <div class="pile-boutons">
-      <button class="btn btn-large" data-valeur="nouveau">＋ Nouveau menu vide</button>
-      <button class="btn btn-large" data-valeur="dupliquer">⧉ Dupliquer ce menu</button>
-      <button class="btn btn-large" data-valeur="renommer">✏️ Renommer ce menu</button>
-      <button class="btn btn-large btn-danger" data-valeur="supprimer">🗑 Supprimer ce menu</button>
-      <button class="btn btn-large btn-lien" data-valeur="">Fermer</button>
-    </div>`);
-
-  if (choix === 'nouveau') {
-    const nom = await demanderTexte('Nom du nouveau menu', 'ex. Jour repos', '');
-    if (!nom) return;
-    const m = creerMenu(nom);
-    etat.menus.push(m); etat.menuActifId = m.id;
-  }
-  if (choix === 'dupliquer') {
-    const nom = await demanderTexte('Nom de la copie', '', `${menu.nom} (copie)`);
-    if (!nom) return;
-    const copie = JSON.parse(JSON.stringify(menu));
-    copie.id = nouvelId('m'); copie.nom = nom;
-    Object.values(copie.sections).forEach((lignes) => lignes.forEach((l) => { l.id = nouvelId('l'); }));
-    etat.menus.push(copie); etat.menuActifId = copie.id;
-  }
-  if (choix === 'renommer') {
-    const nom = await demanderTexte('Nouveau nom', '', menu.nom);
-    if (!nom) return;
-    menu.nom = nom;
-  }
-  if (choix === 'supprimer') {
-    const dernier = etat.menus.length === 1;
-    const ok = await confirmer(`Supprimer le menu « ${esc(menu.nom)} » ?`,
-      dernier ? 'C\'est votre seul menu : il sera remplacé par un menu vide.' : 'Cette action est définitive.', 'Supprimer');
-    if (!ok) return;
-    etat.menus = etat.menus.filter((m) => m.id !== menu.id);
-    if (!etat.menus.length) etat.menus.push(creerMenu('Mon menu'));
-    etat.menuActifId = etat.menus[0].id;
-  }
-  if (choix) { sauvegarder(); afficherMenu(); }
-}
-
-/* ---------- 4 bis. Historique des journées ---------- */
-
-/**
- * Fenêtre « Historique » : liste des jours, puis détail d'un jour.
- * dateInitiale (AAAA-MM-JJ, facultatif) : ouvre directement le jour noté le plus proche AVANT ou À cette date.
- */
-async function ouvrirHistorique(dateInitiale) {
-  const auj = etat.jour?.date || aujourdhui();   // la journée en cours (pas encore dans l'historique)
-  const jours = () => [
-    { ...instantaneJour(etat.jour), enCours: true, valide: !!Recompenses.journee() },
-    ...Base.liste('journal').filter((j) => j.date !== auj).sort((a, b) => b.date.localeCompare(a.date))
-  ];
-  const dateLongue = (d) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: d.slice(0, 4) === auj.slice(0, 4) ? undefined : 'numeric' });
-  const pc = (v, o) => (o ? Math.round((v / o) * 100) : 0);
-
-  const htmlListe = () => {
-    const liste = jours();
-    return `<h2>🕓 Historique</h2>
-      <p class="aide">Chaque journée est enregistrée automatiquement à minuit. ✅ = journée validée sur l’accueil.</p>
-      <div class="historique-liste">${liste.map((j) => {
-        const o = j.objectifs || etat.objectifs;
-        return `<button class="historique-jour" data-jour="${esc(j.date)}">
-          <span class="historique-date">${j.enCours ? '<b>Aujourd’hui</b> (en cours)' : esc(dateLongue(j.date))} ${j.valide !== false ? '✅' : ''}</span>
-          <span class="historique-chiffres"><b>${fmt(j.kcal, 0)}</b> / ${fmt(o.kcal, 0)} kcal · ${fmt(j.p, 0)} g P</span>
-          <span class="barre"><span style="width:${Math.min(100, pc(j.kcal, o.kcal))}%"></span></span>
-        </button>`;
-      }).join('')}</div>
-      ${liste.length === 1 ? '<p class="aide">Les jours précédents apparaîtront ici à partir de demain.</p>' : ''}
-      <div class="pile-boutons"><button class="btn btn-large btn-lien" data-valeur="">Fermer</button></div>`;
-  };
-
-  const htmlDetail = (j) => {
-    const o = j.objectifs || etat.objectifs;
-    const sections = j.sections
-      ? SECTIONS.map((s) => {
-        const lignes = j.sections[s.cle] || [];
-        if (!lignes.length) return '';
-        const kcal = lignes.reduce((n, l) => n + l.kcal, 0);
-        return `<h3>${s.icone} ${s.nom} <small>${fmt(kcal, 0)} kcal</small></h3>
-          <ul class="historique-aliments">${lignes.map((l) => `<li><span>${esc(l.nom)}${l.marque ? ` <small>${esc(l.marque)}</small>` : ''}</span><span>${fmt(l.grammes, 0)} g · ${fmt(l.kcal, 0)} kcal</span></li>`).join('')}</ul>`;
-      }).join('') || '<p class="aide">Aucun aliment noté ce jour-là.</p>'
-      : '<p class="aide">Journée notée avant la version 2.5 : seuls les totaux ont été enregistrés, pas le détail des aliments.</p>';
-    // Flèches ‹ › : jour noté précédent / suivant (la liste est triée du plus récent au plus ancien)
-    const liste = jours();
-    const i = liste.findIndex((x) => x.date === j.date);
-    const prec = liste[i + 1], suiv = liste[i - 1];
-    return `<div class="nav-jours">
-        <button class="btn btn-lien" data-retour>← Tous les jours</button>
-        <span>
-          <button class="btn-icone fleche-jour" ${prec ? `data-jour="${esc(prec.date)}"` : 'disabled'} aria-label="Jour précédent">‹</button>
-          <button class="btn-icone fleche-jour" ${suiv ? `data-jour="${esc(suiv.date)}"` : 'disabled'} aria-label="Jour suivant">›</button>
-        </span>
-      </div>
-      <h2>${j.enCours ? 'Aujourd’hui' : esc(dateLongue(j.date))} ${j.valide !== false ? '✅' : ''}</h2>
-      ${j.menu ? `<p class="aide">Partie du menu « ${esc(j.menu)} »</p>` : ''}
-      <div class="total-chiffres">${htmlChiffres({ kcal: j.kcal, p: j.p, l: j.l, g: j.g })}</div>
-      <p class="aide">Objectifs ce jour-là : ${fmt(o.kcal, 0)} kcal · ${fmt(o.p, 0)} g P · ${fmt(o.l, 0)} g L · ${fmt(o.g, 0)} g G</p>
-      ${sections}
-      <div class="pile-boutons">
-        ${!j.enCours && j.sections && SECTIONS.some((s) => j.sections[s.cle]?.length) ? `<button class="btn btn-large btn-secondaire" data-recopier="${esc(j.date)}">⧉ Recopier ce jour dans aujourd’hui</button>` : ''}
-        <button class="btn btn-large btn-lien" data-valeur="">Fermer</button>
-      </div>`;
-  };
-
-  // Ouverture directe d'un jour (flèche ‹ en haut de l'écran Nutrition)
-  let depart = null;
-  if (dateInitiale) {
-    depart = jours().find((j) => !j.enCours && j.date <= dateInitiale);
-    if (!depart) toast('Pas encore de jour précédent dans l’historique');
-  }
-  const promesse = ouvrirModale(`<div id="historique">${depart ? htmlDetail(depart) : htmlListe()}</div>`, 'modale-pleine');
-  const zone = $('#historique');
-  zone.addEventListener('click', async (e) => {
-    const jourBtn = e.target.closest('[data-jour]');
-    if (jourBtn) { zone.innerHTML = htmlDetail(jours().find((j) => j.date === jourBtn.dataset.jour)); zone.closest('.modale-contenu').scrollTop = 0; return; }
-    if (e.target.closest('[data-retour]')) { zone.innerHTML = htmlListe(); return; }
-    const rec = e.target.closest('[data-recopier]');
-    if (rec) {
-      const j = Base.get('journal', 'j_' + rec.dataset.recopier);
-      if (!j || !(await confirmer('Recopier cette journée ?', 'Ta journée d’aujourd’hui sera remplacée par les aliments de ce jour-là.', 'Recopier', false))) return;
-      const sections = {};
-      for (const s of SECTIONS) sections[s.cle] = (j.sections[s.cle] || []).filter((l) => trouverAliment(l.alimentId));
-      etat.jour.sections = copierSections(sections);
-      sauvegarder();
-      modeNutrition = 'jour';
-      allerA('ecran-menu');
-      toast('Journée recopiée ✓');
-    }
-  });
-  await promesse;
-}
-
-/* ---------- 5. Choix d'un aliment (liste avec recherche) ---------- */
-
-/** Liste de tous les aliments sélectionnables : Mes produits d'abord */
-function tousLesAliments() {
-  return [
-    ...etat.produits.map((p) => ({ ...p, cat: 'Mes produits' })),
-    ...ALIMENTS_BASE
-  ];
-}
-
-/**
- * Feuille « choisir un aliment » avec recherche.
- * idLigne = null : ajoute un nouvel aliment au repas, puis ouvre sa quantité.
- */
-async function choisirAliment(cleSection, idLigne = null) {
-  const ligne = idLigne ? trouverLigne(cleSection, idLigne) : null;
-  if (idLigne && !ligne) return;
-  const nomSection = SECTIONS.find((s) => s.cle === cleSection).nom;
-
-  const promesse = ouvrirModale(`
-    <div class="feuille-barre">
-      <button type="button" class="btn-barre" data-valeur="">Annuler</button>
-      <h2>${ligne ? 'Changer d’aliment' : 'Ajouter un aliment'}<small>${esc(nomSection)}</small></h2>
-      <span></span>
-    </div>
-    <div class="recherche-ios recherche-collante"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="recherche-aliment" placeholder="Rechercher (poulet, skyr, dattes…)" autocomplete="off" enterkeyhint="search" aria-label="Rechercher un aliment"></div>
-    <div class="list list-strong inset list-dividers-ios liste-ios">
-      <ul><li><a class="item-link item-content" role="button" tabindex="0" data-valeur="__off">
-        <div class="item-media"><span class="pastille-icone"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg></span></div>
-        <div class="item-inner"><div class="item-title">Produit du commerce<div class="item-footer">Scanner ou chercher dans Open Food Facts</div></div></div>
-      </a></li></ul>
-    </div>
-    <div id="liste-aliments"></div>`, 'modale-pleine');
-
-  const champ = $('#recherche-aliment');
-  const liste = $('#liste-aliments');
-  const remplir = () => {
-    const mots = normaliser(champ.value).split(/\s+/).filter(Boolean);
-    const trouves = tousLesAliments().filter((a) => {
-      const texte = normaliser(`${a.nom} ${a.marque || ''} ${a.cat}`);
-      return mots.every((m) => texte.includes(m));
-    });
-    // Une liste arrondie par catégorie
-    const groupes = new Map();
-    for (const a of trouves) { if (!groupes.has(a.cat)) groupes.set(a.cat, []); groupes.get(a.cat).push(a); }
-    liste.innerHTML = [...groupes].map(([cat, aliments]) => `
-      <p class="titre-groupe">${esc(cat)}</p>
-      <div class="list list-strong inset list-dividers-ios liste-ios"><ul>${aliments.map((a) => `
-        <li><a class="item-content ${a.id === ligne?.alimentId ? 'choisi' : ''}" role="button" tabindex="0" data-valeur="${esc(a.id)}">
-          <div class="item-inner">
-            <div class="item-title">${esc(a.nom)}${a.marque ? ` <span class="marque">${esc(a.marque)}</span>` : ''}
-              <div class="item-footer">${fmt(a.kcal, 0)} kcal · P ${fmt(a.p)} · L ${fmt(a.l)} · G ${fmt(a.g)} /100 g${a.piece ? ` · ${esc(a.unite || 'portion')} ${fmt(a.piece)} g` : ''}</div></div>
-            ${a.id === ligne?.alimentId ? '<div class="item-after coche" aria-label="choisi">✓</div>' : ''}
-          </div>
-        </a></li>`).join('')}</ul></div>`).join('')
-      || '<p class="vide-liste">Aucun aliment trouvé.<br>Essaie « Produit du commerce » ci-dessus.</p>';
-  };
-  champ.addEventListener('input', remplir);
-  remplir();
-  // Sur ordinateur on met le curseur dans la recherche ; sur téléphone on évite d'ouvrir le clavier d'office
-  if (window.matchMedia('(pointer: fine)').matches) champ.focus();
-
-  const choix = await promesse;
-  if (choix === '__off') {
-    retourLigne = { cleSection, idLigne, mode: modeNutrition, menuId: etat.menuActifId };
-    allerA('ecran-produits');
-    return;
-  }
-  if (!choix) return;
-  const id = affecterAliment(cleSection, idLigne, choix);
-  IOS.haptique('leger');
-  // Nouvel aliment : on propose tout de suite de régler la quantité
-  if (!idLigne && id) apresFeuille(() => editerLigne(cleSection, id));
-}
-
-/**
- * Met un aliment dans une ligne (idLigne = null ou ligne disparue : nouvelle ligne).
- * Nouvelle ligne : 1 portion ou 100 g par défaut. Renvoie l'id de la ligne.
- */
-function affecterAliment(cleSection, idLigne, alimentId) {
-  const menu = menuEdite();
-  let ligne = idLigne ? trouverLigne(cleSection, idLigne) : null;
-  if (!ligne) { ligne = { id: nouvelId('l'), alimentId: null, grammes: 0 }; menu.sections[cleSection].push(ligne); }
-  const a = trouverAliment(alimentId);
-  ligne.alimentId = alimentId;
-  if (!ligne.grammes) ligne.grammes = a?.piece > 0 ? a.piece : 100;
-  memoriserSection(cleSection, true);      // on montre le repas où l'aliment vient d'arriver
-  sauvegarder();
-  afficherMenu();
-  return ligne.id;
-}
-
 /* ---------- 6. Écran Mes produits ---------- */
 
 function afficherProduits() {
@@ -854,14 +218,7 @@ function afficherProduits() {
     </li>`).join('')
     : `<li class="item-content"><div class="item-inner"><div class="item-title vide-liste">${etat.produits.length ? 'Aucun produit ne correspond.' : 'Aucun produit pour l’instant. Scanne ou recherche un produit ci-dessus.'}</div></div></li>`;
 
-  // Bandeau quand on vient du tableau pour ajouter un produit à une ligne
-  const bandeau = $('#bandeau-retour');
-  if (retourLigne) {
-    const s = SECTIONS.find((x) => x.cle === retourLigne.cleSection);
-    bandeau.hidden = false;
-    bandeau.innerHTML = `<span>Le produit enregistré sera ajouté à : <b>${esc(s.nom)}</b></span><button class="btn btn-lien" id="annuler-retour">Annuler</button>`;
-    $('#annuler-retour').onclick = () => { retourLigne = null; afficherProduits(); };
-  } else bandeau.hidden = true;
+  $('#bandeau-retour').hidden = true;
 }
 
 /** N'affiche que des images https (sécurité) */
@@ -883,6 +240,9 @@ function brancherProduits() {
     if (a === 'main') ouvrirFiche({});
   });
 
+  // Gros bouton en haut : créer un produit à la main
+  $('#btn-ajout-produit').addEventListener('click', () => ouvrirFiche({}));
+
   // Filtre de mes produits
   $('#filtre-produits').addEventListener('input', afficherProduits);
 
@@ -895,11 +255,12 @@ function brancherProduits() {
     if (!p) return;
     if (b.dataset.action === 'modifier') ouvrirFiche({ ...p });
     if (b.dataset.action === 'supprimer') {
-      const utilise = etat.menus.some((m) => Object.values(m.sections).some((ls) => ls.some((l) => l.alimentId === p.id)));
       const ok = await confirmer(`Supprimer « ${esc(p.nom)} » ?`,
-        utilise ? 'Ce produit est utilisé dans un menu : ces lignes afficheront « Produit supprimé » (0 kcal).' : 'Cette action est définitive.', 'Supprimer');
+        'Les journées déjà enregistrées gardent leurs valeurs. Cette action est définitive.', 'Supprimer');
       if (!ok) { IOS.app?.swipeout.close(li); return; }
       etat.produits = etat.produits.filter((x) => x.id !== p.id);
+      etat.produitsSuppr = { ...(etat.produitsSuppr || {}), [p.id]: Date.now() };   // ne revient pas à la synchronisation
+      etat.favoris = (etat.favoris || []).filter((x) => x !== p.id);
       sauvegarder();
       const fin = () => { afficherProduits(); afficherMenu(); toast('Produit supprimé'); };
       if (IOS.app) IOS.app.swipeout.delete(li, fin); else fin();
@@ -942,7 +303,7 @@ function ouvrirRechercheOFF() {
   // Choix d'un résultat : sa fiche s'ouvre à la place
   $('#resultats-recherche').addEventListener('click', (e) => {
     const b = e.target.closest('[data-index]');
-    if (b) ouvrirFiche({ ...resultatsCourants[b.dataset.index] });
+    if (b) ouvrirFicheOuEnregistre(resultatsCourants[b.dataset.index]);
   });
   if (window.matchMedia('(pointer: fine)').matches) champ.focus();
 }
@@ -975,7 +336,12 @@ async function lancerRecherche(texte) {
 async function chercherCode(code) {
   toast('Recherche du produit…', 1500);
   try {
+    // Déjà dans Mes produits : on utilise TA version (jamais écrasée par Open Food Facts)
+    const enregistre = etat.produits.find((p) => p.code && p.code === code);
+    if (enregistre) { apresProduitChoisi(enregistre, true); return; }
     const produit = await OFF.produitParCode(code);
+    // Venu du bouton « scanner » d'un repas et valeurs complètes : enregistré tel quel, puis quantité
+    if (retourAjout && produit.nom && produit.p != null && produit.l != null && produit.g != null) { apresProduitChoisi(enregistrerProduitOFF(produit)); return; }
     ouvrirFiche({ ...produit });
   } catch (err) {
     if (err.type === 'introuvable') {
@@ -1021,6 +387,24 @@ async function ouvrirScanner() {
     IOS.haptique('succes');
     chercherCode(code);
   }
+}
+
+/** Résultat Open Food Facts touché dans « Mes produits » : déjà enregistré → ta fiche, sinon la fiche OFF à vérifier */
+function ouvrirFicheOuEnregistre(r) {
+  const enregistre = etat.produits.find((p) => p.code && p.code === r.code);
+  if (enregistre) { toast('Déjà dans Mes produits : voici tes valeurs'); ouvrirFiche({ ...enregistre }); return; }
+  ouvrirFiche({ ...r });
+}
+
+/** Un produit vient d'être choisi / enregistré : si on venait d'un repas, on y retourne pour la quantité */
+function apresProduitChoisi(produit, dejaEnregistre = false) {
+  if (retourAjout) {
+    const r = retourAjout; retourAjout = null;
+    if (sousEcranNutrition !== 'ecran-menu') allerA('ecran-menu');
+    apresFeuille(() => choisirAliment(r.cle, { date: r.date, alimentId: produit.id }));
+    return;
+  }
+  if (dejaEnregistre) { toast('Déjà dans Mes produits : voici tes valeurs'); ouvrirFiche({ ...produit }); }
 }
 
 /** Fiche produit modifiable avant enregistrement */
@@ -1084,11 +468,12 @@ async function ouvrirFiche(p) {
   if (!resultat) return;
   const donnees = JSON.parse(resultat);
 
-  // Même produit déjà enregistré (même id ou même code-barres) : on le met à jour
-  let produit = etat.produits.find((x) => (p.id && x.id === p.id) || (p.code && x.code === p.code));
-  if (produit) Object.assign(produit, donnees);
+  // Seul TOI modifies un produit : on ne met à jour que celui ouvert depuis sa fiche (même id).
+  // maj = date de ta modification (sert à la synchronisation : ta dernière version gagne).
+  let produit = p.id ? etat.produits.find((x) => x.id === p.id) : etat.produits.find((x) => p.code && x.code === p.code);
+  if (produit) Object.assign(produit, donnees, { maj: Date.now() });
   else {
-    produit = { id: nouvelId('p_'), code: p.code || '', image: /^https:\/\//.test(p.image || '') ? p.image : '', ...donnees };
+    produit = { id: nouvelId('p_'), code: p.code || '', image: /^https:\/\//.test(p.image || '') ? p.image : '', ...donnees, maj: Date.now() };
     etat.produits.unshift(produit);
   }
   if (!(produit.piece > 0)) delete produit.piece;
@@ -1096,28 +481,14 @@ async function ouvrirFiche(p) {
   afficherProduits();
   toast(`« ${produit.nom} » enregistré dans Mes produits`);
 
-  // Si on venait du tableau : on place le produit dans la ligne et on y retourne
-  if (retourLigne) {
-    const r = retourLigne; retourLigne = null;
-    if (r.mode === 'jour' && etat.jour) {
-      modeNutrition = 'jour';
-      affecterAliment(r.cleSection, r.idLigne, produit.id);
-      allerA('ecran-menu');
-    } else if (etat.menus.some((m) => m.id === r.menuId)) {
-      modeNutrition = 'menus';
-      etat.menuActifId = r.menuId;
-      affecterAliment(r.cleSection, r.idLigne, produit.id);
-      allerA('ecran-menu');
-    }
-  } else afficherMenu();
+  // Si on venait d'un repas (Créer / scanner) : retour à ce repas pour choisir la quantité
+  if (retourAjout) apresProduitChoisi(produit);
+  else afficherMenu();
 }
 
 /* ---------- 7. Écran Réglages ---------- */
 
 function afficherReglages() {
-  const form = $('#form-objectifs');
-  for (const m of MACROS) form.elements[m.cle].value = etat.objectifs[m.cle];
-  majAideObjectifs();
   $$('#choix-theme button').forEach((b) => b.setAttribute('aria-checked', b.dataset.theme === etat.theme));
   // Styles : une ligne par style, coche à droite sur celui choisi (comme les listes de choix iOS)
   $('#choix-style').innerHTML = STYLES_THEME.map((x) => `
@@ -1126,12 +497,6 @@ function afficherReglages() {
       <div class="item-inner"><div class="item-title">${x.nom}<div class="item-footer">${x.description}</div></div>
         <div class="item-after">${x.id === etat.style ? IOS.icone('coche') : ''}</div></div>
     </button></li>`).join('');
-}
-
-function majAideObjectifs() {
-  const o = etat.objectifs;
-  const calc = o.p * 4 + o.g * 4 + o.l * 9;
-  $('#aide-objectifs').textContent = `Vos macros représentent ${fmt(calc, 0)} kcal (P×4 + G×4 + L×9). ${Math.abs(calc - o.kcal) > 100 ? 'Écart avec l\'objectif kcal : ajustez si besoin.' : '✓ Cohérent avec votre objectif calorique.'}`;
 }
 
 /* ---------- Thème : style (couleurs, polices) + mode clair / sombre ----------
@@ -1176,16 +541,15 @@ const dateDuJour = () => aujourdhui();   // date LOCALE (jamais toISOString, qui
 
 /** CSV lisible par Excel en français : séparateur « ; », virgule décimale, BOM UTF-8 */
 function exporterCSV() {
-  const menu = menuEdite();
+  const menu = obtenirJour();
   const n = (x, d = 1) => String(arrondi(x, d)).replace('.', ',');
   const cellule = (t) => `"${String(t ?? '').replace(/"/g, '""')}"`;
   const lignes = [['Section', 'Aliment', 'Marque', 'Quantité', 'Unité', 'Grammes', 'Protéines (g)', 'Lipides (g)', 'Glucides (g)', 'Calories (kcal)'].map(cellule).join(';')];
   for (const s of SECTIONS) {
     for (const l of menu.sections[s.cle]) {
-      const a = trouverAliment(l.alimentId);
-      if (!a) continue;
-      const v = calculer(a, l.grammes);
-      lignes.push([cellule(s.nom), cellule(a.nom), cellule(a.marque || ''), a.piece ? n(l.grammes / a.piece, 2) : '', cellule(a.piece ? a.unite || 'portion' : ''),
+      const { a, nom, marque, v } = valeursLigne(l);
+      if (!nom) continue;
+      lignes.push([cellule(s.nom), cellule(nom), cellule(marque), a?.piece ? n(l.grammes / a.piece, 2) : '', cellule(a?.piece ? a.unite || 'portion' : ''),
         n(l.grammes), n(v.p), n(v.l), n(v.g), n(v.kcal, 0)].join(';'));
     }
     const t = totalSection(menu, s.cle);
@@ -1193,20 +557,14 @@ function exporterCSV() {
   }
   const t = totalJour(menu);
   lignes.push([cellule('TOTAL'), '', '', '', '', '', n(t.p), n(t.l), n(t.g), n(t.kcal, 0)].join(';'));
-  lignes.push([cellule('Objectifs'), '', '', '', '', '', n(etat.objectifs.p), n(etat.objectifs.l), n(etat.objectifs.g), n(etat.objectifs.kcal, 0)].join(';'));
-  const nomFichier = menu === etat.jour ? `journee-${etat.jour.date}.csv` : `menu-${normaliser(menu.nom).replace(/[^a-z0-9]+/g, '-')}-${dateDuJour()}.csv`;
+  const o = objectifsDuJour(menu);
+  lignes.push([cellule('Objectifs'), '', '', '', '', '', n(o.p), n(o.l), n(o.g), n(o.kcal, 0)].join(';'));
+  const nomFichier = `journee-${menu.date}.csv`;
   telecharger(nomFichier, '﻿' + lignes.join('\r\n'), 'text/csv;charset=utf-8');
   toast('Fichier CSV téléchargé');
 }
 
 function brancherReglages() {
-  $('#form-objectifs').addEventListener('input', (e) => {
-    const v = lireNombre(e.target.value);
-    if (v === null) return;
-    etat.objectifs[e.target.name] = v;
-    sauvegarder(); majTotaux(); majAideObjectifs();
-  });
-
   $('#choix-theme').addEventListener('click', (e) => {
     const b = e.target.closest('[data-theme]');
     if (!b) return;
@@ -1262,7 +620,7 @@ function brancherReglages() {
     }
   });
 
-  $('#btn-export-csv').addEventListener('click', exporterCSV);
+  // (l'export CSV de la journée est en bas de l'écran Journal)
 
   // Zone de danger : export proposé, taper EFFACER, données en ligne ? (js/application.js)
   $('#btn-reset').addEventListener('click', () => Application.reinitialiser());
@@ -1316,7 +674,11 @@ function ouvrirModale(html, classe = '') {
     animate: !IOS.reduireAnimations(),
     on: {
       // Fermée par un geste (glisser vers le bas, fond) : la promesse renvoie null
-      close: () => { if (feuilleOuverte === feuille) { feuilleOuverte = null; Scanner.arreter(); const r = resoudreModale; resoudreModale = null; if (r) r(null); } },
+      close: () => {
+        if (feuilleOuverte === feuille) { feuilleOuverte = null; Scanner.arreter(); const r = resoudreModale; resoudreModale = null; if (r) r(null); }
+        // Sécurité : fermée pendant son ouverture, la feuille ne reçoit pas « closed » → on la retire quand même
+        setTimeout(() => { if (!feuille.destroyed && !feuille.opened) feuille.destroy(); }, 900);
+      },
       closed: () => setTimeout(() => feuille.destroy(), 0)
     }
   });
@@ -1393,12 +755,12 @@ function toast(message, duree = 2500) {
 
 /* ---------- 9. Navigation et démarrage ---------- */
 
-const SOUS_ECRANS_NUTRITION = ['ecran-menu', 'ecran-produits', 'ecran-objectifs'];
+const SOUS_ECRANS_NUTRITION = ['ecran-menu', 'ecran-produits'];
 let sousEcranNutrition = 'ecran-menu';
 
 /** Affiche un onglet (ou un sous-onglet de Nutrition : menu, produits, objectifs) */
 function allerA(idEcran) {
-  if (idEcran === 'ecran-profil') { ouvrirProfil(); return; }
+  if (idEcran === 'ecran-profil' || idEcran === 'ecran-objectifs') { ouvrirProfil(); return; }   // les objectifs sont dans le Profil
   if (SOUS_ECRANS_NUTRITION.includes(idEcran)) { sousEcranNutrition = idEcran; idEcran = 'ecran-nutrition'; }
   // Change d'onglet (l'onglet se dessine alors via rendreOnglet), ou redessine celui affiché
   if (!IOS.montrerOnglet(idEcran)) rendreOnglet(idEcran);
@@ -1501,7 +863,6 @@ function rendreOnglet(idEcran) {
     $$('.sous-ecran').forEach((e) => e.classList.toggle('actif', e.id === sousEcranNutrition));
     $$('#sous-nav-nutrition button').forEach((b) => b.setAttribute('aria-checked', b.dataset.sous === sousEcranNutrition));
     if (sousEcranNutrition === 'ecran-produits') afficherProduits();
-    if (sousEcranNutrition === 'ecran-objectifs') afficherReglages();
   }
   if (idEcran === 'ecran-accueil') Accueil.afficher();
   if (idEcran === 'ecran-muscu') Muscu.afficher();

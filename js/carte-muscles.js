@@ -134,7 +134,7 @@ const CarteMuscles = (() => {
       <ul class="liste-exos liste-exos-ajout">${exos.map((e) => `
         <li><button data-valeur="fiche:${esc(e.id)}">${img(e)}<span class="produit-infos"><b>${esc(e.nom)}</b><small class="details">${esc(MATERIELS[e.materiel] || '')}</small></span></button>
           <button class="btn-icone btn-plus" data-valeur="ajouter:${esc(e.id)}" aria-label="Ajouter ${esc(e.nom)} à ma séance">＋</button></li>`).join('') || '<li class="vide-liste">Aucun exercice.</li>'}</ul>
-      <div class="pile-boutons"><button class="btn btn-large btn-lien" data-valeur="">Fermer</button></div>`, 'modale-pleine');
+      <div class="pile-boutons"><button class="btn btn-large btn-lien" data-valeur="">Fermer</button></div>`, 'feuille-muscle');
 
     if (!choix) return;
     const [action, id] = choix.split(':');

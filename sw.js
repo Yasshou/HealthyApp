@@ -8,7 +8,7 @@
       pour que les téléphones récupèrent la nouvelle version.
    ===================================================================== */
 
-const VERSION = 'mpr-v3.6.0';   // = 'mpr-v' + VERSION_APP (js/application.js)
+const VERSION = 'mpr-v3.7.0';   // = 'mpr-v' + VERSION_APP (js/application.js)
 const FICHIERS = [
   './',
   './index.html',
@@ -43,6 +43,7 @@ const FICHIERS = [
   './js/sync.js',
   './js/coach-ia.js',
   './js/ios.js',
+  './js/nutrition.js',
   './js/app.js',
   './js/application.js',
   './manifest.webmanifest',
@@ -95,4 +96,13 @@ self.addEventListener('fetch', (e) => {
       return new Response('', { status: 504, statusText: 'Hors ligne' });
     })
   );
+});
+
+// Toucher la notification « Repos terminé » : on revient dans l'app
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((liste) => {
+    const fenetre = liste[0];
+    return fenetre ? fenetre.focus() : self.clients.openWindow('./');
+  }));
 });

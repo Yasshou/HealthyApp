@@ -92,27 +92,22 @@
               <div class="barre-totaux" id="barre-totaux" aria-label="Totaux de la journée"></div>
 
               <div class="segment sous-onglets" id="sous-nav-nutrition" role="tablist">
-                <button role="tab" data-sous="ecran-menu" aria-checked="true">Menu</button>
+                <button role="tab" data-sous="ecran-menu" aria-checked="true">Journal</button>
                 <button role="tab" data-sous="ecran-produits" aria-checked="false">Mes produits</button>
-                <button role="tab" data-sous="ecran-objectifs" aria-checked="false">Objectifs</button>
               </div>
 
-              <!-- ----- Menu du jour ----- -->
+              <!-- ----- Journal du jour : 4 repas ; glisser pour changer de jour ----- -->
               <div id="ecran-menu" class="sous-ecran actif">
-                <div class="choix-menu" id="choix-menu"></div>
-                <div id="sections"></div>
-                <section class="carte total-jour" aria-label="Total de la journée">
-                  <h2 id="titre-total">Total de la journée</h2>
-                  <div class="total-chiffres" id="total-chiffres"></div>
-                  <div id="progressions"></div>
-                  <button class="btn btn-lien" id="btn-csv-menu">Exporter ce menu (CSV)</button>
-                </section>
+                <div class="nav-jour" id="nav-jour"></div>
+                <div class="zone-jour" id="zone-jour"><div id="page-jour" class="page-jour"></div></div>
+                <p class="pied-liste aide-glisser">Glisse l’écran vers la gauche pour revenir en arrière, vers la droite pour planifier les jours suivants.</p>
               </div>
 
               <!-- ----- Mes produits ----- -->
               <div id="ecran-produits" class="sous-ecran">
                 <div id="bandeau-retour" class="bandeau" hidden></div>
-                <p class="titre-groupe">Ajouter un produit du commerce</p>
+                <button type="button" class="btn btn-principal btn-large btn-ajout-produit" id="btn-ajout-produit">＋ Ajouter un produit</button>
+                <p class="titre-groupe">Ou depuis un produit du commerce</p>
                 <div class="list list-strong inset list-dividers-ios liste-ios" id="actions-produits">
                   <ul>
                     <li><a class="item-link item-content" role="button" tabindex="0" data-action="scanner"><div class="item-media"><span class="pastille-icone"><svg class="icone-trait" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg></span></div><div class="item-inner"><div class="item-title">Scanner un code-barres</div></div></a></li>
@@ -127,23 +122,6 @@
                 <div class="list list-strong inset list-dividers-ios liste-ios"><ul id="liste-produits"></ul></div>
               </div>
 
-              <!-- ----- Objectifs nutrition ----- -->
-              <div id="ecran-objectifs" class="sous-ecran">
-                <p class="titre-groupe">Mes objectifs du jour</p>
-                <form id="form-objectifs" class="list list-strong inset list-dividers-ios liste-ios liste-objectifs">
-                  <ul>
-                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Calories</div><div class="item-after"><input type="text" inputmode="numeric" min="0" step="10" name="kcal" placeholder="Ex. 2200" aria-label="Calories (kcal)"><span class="unite">kcal</span></div></div></label></li>
-                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Protéines</div><div class="item-after"><input type="text" inputmode="numeric" min="0" step="1" name="p" placeholder="Ex. 150" aria-label="Protéines (g)"><span class="unite">g</span></div></div></label></li>
-                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Lipides</div><div class="item-after"><input type="text" inputmode="numeric" min="0" step="1" name="l" placeholder="Ex. 70" aria-label="Lipides (g)"><span class="unite">g</span></div></div></label></li>
-                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Glucides</div><div class="item-after"><input type="text" inputmode="numeric" min="0" step="1" name="g" placeholder="Ex. 250" aria-label="Glucides (g)"><span class="unite">g</span></div></div></label></li>
-                    </ul>
-                </form>
-                <p class="pied-liste" id="aide-objectifs"></p>
-                <p class="pied-liste">Calculés depuis ton <a href="#" data-aller="ecran-profil">profil</a> ou réglés à la main ici.</p>
-                <div class="list list-strong inset list-dividers-ios liste-ios">
-                  <ul><li><a class="item-link item-content" role="button" tabindex="0" id="btn-export-csv"><div class="item-inner"><div class="item-title texte-accent">Exporter le menu actif (CSV)</div></div></a></li></ul>
-                </div>
-              </div>
             </section>
         </div>
       </div>
@@ -238,9 +216,8 @@
 
               <p class="titre-groupe">Mes besoins</p>
               <div id="resultats-profil" class="carte carte-besoins"></div>
-              <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
-                <li><a class="item-content" role="button" tabindex="0" id="btn-appliquer-objectifs"><div class="item-inner"><div class="item-title texte-accent">Appliquer à mes objectifs nutrition</div></div></a></li>
-              </ul></div>
+              <p class="titre-groupe">Mes objectifs</p>
+              <div id="objectifs-profil"></div>
               <p class="pied-liste">Ces informations ne remplacent pas l’avis d’un professionnel de santé.</p>
 
               <p class="titre-groupe">Suivi du poids</p>
@@ -388,6 +365,7 @@
   <script src="js/sync.js"></script>
   <script src="js/coach-ia.js"></script>
   <script src="js/ios.js"></script>
+  <script src="js/nutrition.js"></script>
   <script src="js/app.js"></script>
   <script src="js/application.js"></script>
 </body>

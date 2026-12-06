@@ -116,6 +116,7 @@ const Profil = (() => {
     $('#bloc-rythme').hidden = obj.cle === 'maintien';
     afficherEntete(p);
     afficherResultats(p);
+    afficherObjectifsProfil();
     afficherPoids();
     const rappel = $('#notif-rappel');
     if (rappel) rappel.checked = (Base.get('reglages', 'progres') || {}).rappelMensuel !== false;
@@ -222,12 +223,13 @@ const Profil = (() => {
   }
 
   function afficherResultats(p) {
+    if (appliquerObjectifsGuides()) { afficherObjectifsProfil(); if (typeof Accueil !== 'undefined') Accueil.afficher(); }
     $('#lbl-prot').textContent = `${fmt(p.protParKg)} g/kg`;
     $('#lbl-lip').textContent = `${fmt(p.lipParKg, 2)} g/kg`;
     // Remplissage coloré à gauche du curseur (comme sur iPhone)
     $$('#form-profil input[type="range"]').forEach((c) => c.style.setProperty('--p', `${((c.value - c.min) / (c.max - c.min)) * 100}%`));
     // Tant que sexe, âge, taille et poids ne sont pas remplis : aucun calcul
-    const btn = $('#btn-appliquer-objectifs');
+    const btn = null;   // (bouton « Appliquer » supprimé : en mode Guidé, les objectifs suivent le profil tout seuls)
     if (!complet(p)) {
       const manque = [!p.sexe && 'sexe', !(p.age > 0) && 'âge', !(p.taille > 0) && 'taille', !(p.poids > 0) && 'poids'].filter(Boolean);
       $('#resultats-profil').innerHTML = `<p class="profil-incomplet"><b>Complète ton profil pour calculer tes besoins</b><br><small>Il manque : ${manque.join(', ')}.</small></p>`;
@@ -327,16 +329,8 @@ const Profil = (() => {
       afficher();
     });
 
-    $('#btn-appliquer-objectifs').addEventListener('click', async () => {
-      if (!complet(lire())) { toast('Complète d’abord ton profil'); return; }
-      const r = calculer(lire());
-      const ok = await confirmer('Appliquer à mes objectifs nutrition ?',
-        `Tes objectifs deviendront : <b>${fmt(r.cible, 0)} kcal</b>, ${r.p} g de protéines, ${r.l} g de lipides, ${r.g} g de glucides. Tu pourras toujours les modifier à la main dans Nutrition.`, 'Appliquer', false);
-      if (!ok) return;
-      etat.objectifs = { kcal: r.cible, p: r.p, l: r.l, g: r.g };
-      sauvegarder(); majTotaux(); afficherReglages();
-      toast('Objectifs nutrition mis à jour ✓');
-    });
+    // Mes objectifs : Guidé / Personnalisé, répartition entre les repas (js/nutrition.js)
+    brancherObjectifsProfil();
 
     // Photo de profil : avatar ou lien « Modifier la photo »
     $('#profil-entete').addEventListener('click', (e) => { if (e.target.closest('[data-photo-profil]')) modifierPhoto(); });

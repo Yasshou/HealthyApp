@@ -826,3 +826,140 @@ ul.sources li { margin-bottom: 6px; font-size: .85rem; }
 .bandeau-maj span { flex: 1; }
 .bienvenue { text-align: center; }
 .bienvenue-icone { font-size: 3rem; }
+
+/* =====================================================================
+   v3.7 — Nutrition par repas (style « journal » : cartes claires)
+   ===================================================================== */
+/* En-tête du jour : ‹ Aujourd'hui › (toucher le nom = calendrier) */
+.nav-jour { display: flex; align-items: center; gap: 8px; margin: 4px var(--marge, 16px) 10px; flex-wrap: wrap; }
+.nav-jour .titre-jour { flex: 1; min-width: 0; background: none; border: 0; color: var(--texte); display: flex; flex-direction: column; align-items: center; padding: 4px; }
+.nav-jour .titre-jour b { font-size: 1.15rem; }
+.nav-jour .titre-jour small { color: var(--texte-doux); font-size: .8rem; }
+.nav-jour .fleche-jour { flex: none; border: 0; }
+.btn-aujourdhui { flex-basis: 100%; border: 0; background: none; color: var(--accent-fort); font-weight: 600; padding: 2px; }
+.zone-jour { overflow: hidden; touch-action: pan-y; }
+.page-jour { will-change: transform; }
+.aide-glisser { text-align: center; }
+
+/* Carte d'un repas */
+.carte-repas { background: var(--carte); border-radius: 16px; margin: 0 var(--marge, 16px) 12px; padding: 12px 12px 8px; box-shadow: var(--ombre, 0 1px 3px rgba(0,0,0,.06)); }
+.repas-tete { display: flex; align-items: center; gap: 10px; }
+.repas-icone { width: 38px; height: 38px; border-radius: 12px; background: var(--accent-doux); display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; flex: none; }
+.repas-titre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.repas-titre b { font-size: 1.02rem; }
+.repas-titre small { color: var(--texte-doux); font-size: .85rem; }
+.repas-titre small b { color: var(--texte); font-size: inherit; }
+.btn-ajout-repas { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--accent); color: var(--sur-accent); font-size: 1.4rem; line-height: 1; font-weight: 600; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+.btn-ajout-repas:active { transform: scale(.92); }
+.carte-repas .liste-repas { margin: 8px -12px 0 !important; }
+.carte-repas .liste-repas ul { background: transparent !important; }
+.carte-repas .liste-repas ul::before, .carte-repas .liste-repas ul::after { display: none; }
+.carte-repas .item-footer { color: var(--texte-doux); }
+.repas-pied { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: .8rem; color: var(--texte-doux); }
+.repas-copier { display: inline-flex; gap: 4px; }
+.puce-texte { border: 0; background: none; color: var(--accent-fort); font-size: .8rem; padding: 6px 4px; font-weight: 500; }
+
+/* Anneau de progression */
+.anneau { flex: none; }
+.anneau circle { fill: none; stroke-width: 4; }
+.anneau .anneau-fond { stroke: var(--bord, rgba(127,127,127,.2)); }
+.anneau .anneau-plein { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray .4s; }
+.anneau.depasse .anneau-plein { stroke: var(--orange, #f59e0b); }
+
+/* Calendrier */
+.cal-entete { display: flex; align-items: center; justify-content: space-between; padding: 4px 16px 8px; text-transform: capitalize; }
+.cal-grille { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 0 12px; text-align: center; }
+.cal-jours-semaine span { font-size: .75rem; color: var(--texte-doux); padding-bottom: 4px; }
+.jour-cal { position: relative; aspect-ratio: 1; border: 0; border-radius: 50%; background: none; color: var(--texte); font-size: .95rem; }
+.jour-cal.note::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); }
+.jour-cal.auj { color: var(--accent-fort); font-weight: 700; }
+.jour-cal.choisi { background: var(--accent); color: var(--sur-accent); }
+.jour-cal.choisi.note::after { background: var(--sur-accent); }
+
+/* Fenêtre d'ajout : recherche + scan, résultats avec ＋ direct */
+.ligne-recherche { display: flex; align-items: center; gap: 8px; padding: 0 16px 8px; position: sticky; top: 0; z-index: 2; background: inherit; }
+.ligne-recherche .recherche-ios { flex: 1; margin: 0; }
+.btn-scan { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--accent-doux); color: var(--accent-fort); display: inline-flex; align-items: center; justify-content: center; }
+.btn-scan .icone-trait { width: 24px; height: 24px; }
+.resultat-aliment .item-content { padding-right: 12px; gap: 8px; }
+.resultat-choisir { flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: var(--texte); padding: 10px 0; display: flex; flex-direction: column; gap: 2px; }
+.resultat-nom { font-size: .98rem; }
+.resultat-detail { font-size: .8rem; color: var(--texte-doux); }
+.etoile-mini { color: #f5b301; }
+.btn-plus-rond { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent-doux); color: var(--accent-fort); font-size: 1.2rem; font-weight: 700; }
+.btn-plus-rond.ajoute { background: var(--accent); color: var(--sur-accent); }
+.btn-retour-liste { margin: 0 8px; }
+
+/* Panneau de quantité (portions / grammes, boutons rapides, − / +) */
+.panneau-quantite { padding: 4px 16px 16px; display: grid; gap: 14px; }
+.pq-entete { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.pq-nom { font-size: 1.15rem; display: block; }
+.btn-etoile { border: 0; background: none; font-size: 1.6rem; color: #f5b301; line-height: 1; padding: 4px; }
+.pq-reglage { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.pq-pas { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--accent-doux); color: var(--accent-fort); font-size: 1.7rem; font-weight: 600; }
+.pq-pas:active { transform: scale(.92); }
+.pq-valeur { display: flex; align-items: baseline; gap: 6px; }
+.pq-valeur input { width: 96px; text-align: center; font-size: 2rem; font-weight: 700; border: 0; border-bottom: 2px solid var(--accent); background: none; color: var(--texte); font-family: var(--police-chiffres, inherit); padding: 2px; }
+.pq-valeur span { color: var(--texte-doux); }
+.pq-rapides { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.pq-rapides .puce { min-width: 64px; background: var(--champ); color: var(--texte); }
+.pq-rapides .puce.actif { background: var(--accent); color: var(--sur-accent); }
+.pq-chiffres { margin: 0; }
+
+/* Mes produits : bouton d'ajout en haut */
+.btn-ajout-produit { margin: 4px var(--marge, 16px) 8px; width: calc(100% - 2 * var(--marge, 16px)); }
+
+/* Accueil : les 4 repas dans la carte Nutrition */
+.repas-ligne .macro-haut span:last-child { display: inline-flex; align-items: center; gap: 6px; }
+.repas-ligne .barre > div { background: var(--accent); }
+.repas-ligne.depasse .barre > div { background: var(--orange, #f59e0b); }
+.btn-plus-mini { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--accent-doux); color: var(--accent-fort); font-weight: 700; line-height: 1; padding: 0; }
+.jauge-objectif { border: 0; background: none; color: var(--texte-doux); font-size: .8rem; padding: 2px 6px; }
+.jauge-objectif u { text-decoration-style: dotted; }
+.journee-auto { text-align: center; margin-top: 8px; }
+.texte-alerte { color: var(--orange, #c2410c) !important; }
+.pas-valeur { min-width: 48px; text-align: center; font-weight: 600; }
+
+
+/* =====================================================================
+   v3.7 — Carte des muscles tactile (zoom, muscle illuminé, liste)
+   ===================================================================== */
+.corps-zoomable { overflow: hidden; touch-action: manipulation; border-radius: 12px; }
+.corps-zoome { touch-action: none; background: color-mix(in srgb, var(--texte-doux) 6%, transparent); }
+svg.corps[role="group"] { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+svg.corps.zoom-anime { transition: transform .25s ease; }
+.corps-muscle.muscle-actif { stroke: var(--accent); stroke-width: 2.5; filter: brightness(1.18) drop-shadow(0 0 3px var(--accent)); animation: muscle-pulse .5s ease; }
+@keyframes muscle-pulse { 0% { opacity: .55; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { svg.corps.zoom-anime { transition: none; } .corps-muscle.muscle-actif { animation: none; } }
+.liste-fatigue { margin-top: 10px; }
+.liste-fatigue summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .88rem; padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
+.liste-fatigue .liste-muscles button { display: grid; grid-template-columns: auto 1fr 70px 48px; align-items: center; gap: 8px; min-height: 44px; }
+.liste-fatigue .mini-barre { position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--texte-doux) 18%, transparent); overflow: hidden; }
+.liste-fatigue .mini-barre i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.liste-fatigue .valeur { text-align: right; font-variant-numeric: tabular-nums; }
+.feuille.feuille-muscle { max-height: 72%; }
+.feuille.feuille-muscle .modale-contenu.page-content { max-height: 72dvh; }
+.liste-fatigue .titre-liste { margin: 4px 0 0; font-size: .765rem; text-transform: uppercase; letter-spacing: .02em; color: var(--texte-doux); }
+
+/* ----- v3.7 Muscu : programmes favoris + carrousel des séances ----- */
+.selecteur-progs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 6px calc(-1 * var(--marge-carte, 16px)) 10px; padding: 2px var(--marge-carte, 16px); }
+.selecteur-progs::-webkit-scrollbar { display: none; }
+.puce-prog { flex: none; min-height: 36px; padding: 6px 14px; border: 0; border-radius: 99px; background: var(--champ); color: var(--texte); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.puce-prog[aria-checked="true"] { background: var(--accent); color: var(--sur-accent); }
+.puce-prog-plus { color: var(--accent-fort); }
+.carte-jour-carrousel { overflow: hidden; }
+.carte-jour-carrousel .carrousel-seances { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; scroll-padding-inline: 16px; }
+.carte-seance-prog { width: min(72vw, 260px); min-height: 150px; background: var(--champ); gap: 4px; }
+.carte-seance-prog.proposee { box-shadow: inset 0 0 0 2px var(--accent); }
+.carte-seance-prog b { font-size: 1.176rem; font-weight: 700; }
+.carte-seance-prog .seance-quand { font-size: .706rem !important; text-transform: uppercase; letter-spacing: .03em; font-weight: 700; color: var(--accent-fort) !important; }
+.carte-seance-prog .seance-muscles { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.carte-seance-prog .seance-go { margin-top: auto; align-self: flex-start; padding: 6px 14px; border-radius: 99px; background: var(--accent); color: var(--sur-accent) !important; font-weight: 700; font-size: .82rem !important; }
+.carte-prog-boite { position: relative; flex: 0 0 auto; scroll-snap-align: start; display: flex; }
+.btn-etoile-prog { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: transparent; font-size: 1.35rem; color: var(--texte-doux); cursor: pointer; border-radius: 50%; }
+.btn-etoile-prog.actif { color: #f5b301; }
+.liste-fatigue .valeur { width: auto; white-space: nowrap; }
+/* La règle générale « .liste-resultats button { width: 100% } » ne doit pas toucher ces deux boutons */
+.liste-resultats .resultat-choisir { width: auto; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 0; }
+.liste-resultats .btn-plus-rond { width: 34px; height: 34px; padding: 0; flex: none; justify-content: center; border: 0; border-radius: 50%; background: var(--accent-doux); min-height: 0; align-self: center; }
+.liste-resultats .resultat-choisir { border: 0; background: none; }
