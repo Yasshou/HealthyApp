@@ -8,7 +8,7 @@
       pour que les téléphones récupèrent la nouvelle version.
    ===================================================================== */
 
-const VERSION = 'mpr-v3.5.0';
+const VERSION = 'mpr-v3.5.1';
 const FICHIERS = [
   './',
   './index.html',

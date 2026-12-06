@@ -41,7 +41,8 @@ const Sync = (() => {
   const connecte = () => !!session;
   const sauverEtat = () => ecrire(CLE_ETAT, st);
   const urlApp = () => location.origin + location.pathname;
-  const base = () => CONFIG_SYNC.url.replace(/\/+$/, '');
+  // Adresse du projet seule (on enlève un « /rest/v1 » ou « /auth/v1 » collé par erreur)
+  const base = () => CONFIG_SYNC.url.trim().replace(/\/+$/, '').replace(/\/(rest|auth)\/v1$/, '');
 
   /* =================================================================
      1. APPELS AU SERVEUR
