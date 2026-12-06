@@ -8,7 +8,7 @@
       pour que les téléphones récupèrent la nouvelle version.
    ===================================================================== */
 
-const VERSION = 'mpr-v3.5.1';
+const VERSION = 'mpr-v3.6.0';   // = 'mpr-v' + VERSION_APP (js/application.js)
 const FICHIERS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const FICHIERS = [
   './css/styles.css',
   './css/ios.css',
   './fonts/inter.woff2',
+  './js/dates.js',
   './js/aliments.js',
   './js/exercices-data.js',
   './js/db.js',
@@ -43,6 +44,7 @@ const FICHIERS = [
   './js/coach-ia.js',
   './js/ios.js',
   './js/app.js',
+  './js/application.js',
   './manifest.webmanifest',
   './confidentialite.html',
   './icons/icon.svg',

@@ -132,10 +132,10 @@
                 <p class="titre-groupe">Mes objectifs du jour</p>
                 <form id="form-objectifs" class="list list-strong inset list-dividers-ios liste-ios liste-objectifs">
                   <ul>
-                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Calories</div><div class="item-after"><input type="number" inputmode="numeric" min="0" step="10" name="kcal" aria-label="Calories (kcal)"><span class="unite">kcal</span></div></div></label></li>
-                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Protéines</div><div class="item-after"><input type="number" inputmode="numeric" min="0" step="1" name="p" aria-label="Protéines (g)"><span class="unite">g</span></div></div></label></li>
-                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Lipides</div><div class="item-after"><input type="number" inputmode="numeric" min="0" step="1" name="l" aria-label="Lipides (g)"><span class="unite">g</span></div></div></label></li>
-                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Glucides</div><div class="item-after"><input type="number" inputmode="numeric" min="0" step="1" name="g" aria-label="Glucides (g)"><span class="unite">g</span></div></div></label></li>
+                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Calories</div><div class="item-after"><input type="text" inputmode="numeric" min="0" step="10" name="kcal" placeholder="Ex. 2200" aria-label="Calories (kcal)"><span class="unite">kcal</span></div></div></label></li>
+                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Protéines</div><div class="item-after"><input type="text" inputmode="numeric" min="0" step="1" name="p" placeholder="Ex. 150" aria-label="Protéines (g)"><span class="unite">g</span></div></div></label></li>
+                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Lipides</div><div class="item-after"><input type="text" inputmode="numeric" min="0" step="1" name="l" placeholder="Ex. 70" aria-label="Lipides (g)"><span class="unite">g</span></div></div></label></li>
+                    <li><label class="item-content"><div class="item-inner"><div class="item-title">Glucides</div><div class="item-after"><input type="text" inputmode="numeric" min="0" step="1" name="g" placeholder="Ex. 250" aria-label="Glucides (g)"><span class="unite">g</span></div></div></label></li>
                     </ul>
                 </form>
                 <p class="pied-liste" id="aide-objectifs"></p>
@@ -200,12 +200,20 @@
               <form id="form-profil" autocomplete="off" onsubmit="return false">
                 <p class="titre-groupe">Mes infos</p>
                 <div class="list list-strong inset list-dividers-ios liste-ios liste-champs"><ul>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Prénom</div><div class="item-after"><input class="input-ligne" name="prenom" maxlength="30" placeholder="ex. Yassine" aria-label="Prénom"></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Prénom</div><div class="item-after"><input class="input-ligne" name="prenom" maxlength="30" placeholder="Ex. Yassine" aria-label="Prénom"></div></div></li>
                   <li class="item-content "><div class="item-inner"><div class="item-title">Sexe</div><div class="item-after"><div class="segment segment-mini" id="profil-sexe" data-champ="sexe" role="radiogroup" aria-label="Sexe"><button type="button" role="radio" data-v="h">Homme</button><button type="button" role="radio" data-v="f">Femme</button></div></div></div></li>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Âge</div><div class="item-after"><input class="input-ligne input-court" name="age" type="number" inputmode="numeric" min="14" max="99" aria-label="Âge"><span class="unite">ans</span></div></div></li>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Taille</div><div class="item-after"><input class="input-ligne input-court" name="taille" type="number" inputmode="numeric" min="120" max="230" aria-label="Taille en cm"><span class="unite">cm</span></div></div></li>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Poids</div><div class="item-after"><input class="input-ligne input-court" name="poids" type="number" inputmode="decimal" step="0.1" min="30" max="300" aria-label="Poids en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Âge</div><div class="item-after"><input class="input-ligne input-court" name="age" type="text" inputmode="numeric" maxlength="3" placeholder="Ex. 25" aria-label="Âge en années"><span class="unite">ans</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Taille</div><div class="item-after"><input class="input-ligne input-court" name="taille" type="text" inputmode="numeric" maxlength="3" placeholder="Ex. 175" aria-label="Taille en cm"><span class="unite">cm</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Poids</div><div class="item-after"><input class="input-ligne input-court" name="poids" type="text" inputmode="decimal" maxlength="6" placeholder="Ex. 75,5" aria-label="Poids en kg"><span class="unite">kg</span></div></div></li>
                 </ul></div>
+
+                <p class="titre-groupe">Niveau en musculation</p>
+                <div class="segment segment-encart" id="profil-niveau" data-champ="niveau" role="radiogroup" aria-label="Niveau en musculation">
+                  <button type="button" role="radio" data-v="debutant">Débutant</button>
+                  <button type="button" role="radio" data-v="intermediaire">Intermédiaire</button>
+                  <button type="button" role="radio" data-v="confirme">Confirmé</button>
+                </div>
+                <p class="pied-liste">Sert à estimer la récupération de tes muscles (un débutant récupère moins vite).</p>
 
                 <p class="titre-groupe">Niveau d'activité</p>
                 <div class="list list-strong inset list-dividers-ios liste-ios liste-choix"><ul id="profil-activite" data-champ="activite" role="radiogroup" aria-label="Niveau d'activité"></ul></div>
@@ -240,7 +248,7 @@
               <div id="suggestion-poids" class="bandeau bandeau-encart" hidden></div>
               <form id="form-poids" novalidate>
                 <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Poids</div><div class="item-after"><input class="input-ligne input-court" name="kg" type="number" inputmode="decimal" step="0.1" min="25" max="350" placeholder="—" aria-label="Poids en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Poids</div><div class="item-after"><input class="input-ligne input-court" name="kg" type="text" inputmode="decimal" step="0.1" min="25" max="350" placeholder="—" aria-label="Poids en kg"><span class="unite">kg</span></div></div></li>
                   <li class="item-content "><div class="item-inner"><div class="item-title">Date</div><div class="item-after"><input class="input-ligne input-date" name="date" type="date" aria-label="Date de la pesée"></div></div></li>
                   <li><button type="submit" class="item-content bouton-ligne"><div class="item-inner"><div class="item-title texte-accent">Ajouter la pesée</div></div></button></li>
                 </ul></div>
@@ -252,10 +260,10 @@
               <p class="titre-groupe">Musculation</p>
               <form id="form-reglages-muscu" onsubmit="return false">
                 <div class="list list-strong inset list-dividers-ios liste-ios liste-champs"><ul>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Barre</div><div class="item-after"><input class="input-ligne input-court" name="barre" type="number" inputmode="decimal" step="0.5" min="0" aria-label="Poids de la barre en kg"><span class="unite">kg</span></div></div></li>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas barre</div><div class="item-after"><input class="input-ligne input-court" name="pasBarre" type="number" inputmode="decimal" step="0.25" min="0" aria-label="Pas de la barre en kg"><span class="unite">kg</span></div></div></li>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas machines</div><div class="item-after"><input class="input-ligne input-court" name="pasMachine" type="number" inputmode="decimal" step="0.25" min="0" aria-label="Pas des machines en kg"><span class="unite">kg</span></div></div></li>
-                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas haltères</div><div class="item-after"><input class="input-ligne input-court" name="pasHalteres" type="number" inputmode="decimal" step="0.25" min="0" aria-label="Pas des haltères en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Barre</div><div class="item-after"><input class="input-ligne input-court" name="barre" type="text" inputmode="decimal" step="0.5" min="0" aria-label="Poids de la barre en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas barre</div><div class="item-after"><input class="input-ligne input-court" name="pasBarre" type="text" inputmode="decimal" step="0.25" min="0" aria-label="Pas de la barre en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas machines</div><div class="item-after"><input class="input-ligne input-court" name="pasMachine" type="text" inputmode="decimal" step="0.25" min="0" aria-label="Pas des machines en kg"><span class="unite">kg</span></div></div></li>
+                  <li class="item-content "><div class="item-inner"><div class="item-title">Pas haltères</div><div class="item-after"><input class="input-ligne input-court" name="pasHalteres" type="text" inputmode="decimal" step="0.25" min="0" aria-label="Pas des haltères en kg"><span class="unite">kg</span></div></div></li>
                 </ul></div>
                 <p class="titre-groupe">Disques disponibles à ta salle (kg)</p>
                 <div class="puces puces-encart" id="choix-disques"></div>
@@ -297,11 +305,18 @@
 
               <div id="reglages-sync"></div>
 
+              <p class="titre-groupe">Application</p>
+              <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
+                <li class="item-content"><div class="item-inner"><div class="item-title">Version</div><div class="item-after" id="version-app"></div></div></li>
+                <li><a class="item-content" role="button" tabindex="0" id="btn-maj"><div class="item-inner"><div class="item-title texte-accent">Rechercher les mises à jour</div><div class="item-after" id="etat-maj"></div></div></a></li>
+                <li><a class="item-link item-content" role="button" tabindex="0" id="btn-nouveautes"><div class="item-inner"><div class="item-title">Quoi de neuf ?</div></div></a></li>
+              </ul></div>
+              <p class="pied-liste">Les mises à jour ne touchent jamais à tes données (menus, séances, profil…).</p>
+
               <p class="titre-groupe">Mes données</p>
               <div class="list list-strong inset list-dividers-ios liste-ios"><ul>
                 <li><a class="item-content" role="button" tabindex="0" id="btn-export-json"><div class="item-media"><span class="pastille-icone" data-ico="partage"></span></div><div class="item-inner"><div class="item-title">Exporter mes données</div><div class="item-after">JSON</div></div></a></li>
                 <li><a class="item-content" role="button" tabindex="0" id="btn-import-json"><div class="item-media"><span class="pastille-icone" data-ico="importer"></span></div><div class="item-inner"><div class="item-title">Importer des données</div></div></a></li>
-                <li><a class="item-content" role="button" tabindex="0" id="btn-reset"><div class="item-media"><span class="pastille-icone" data-ico="reinit"></span></div><div class="item-inner"><div class="item-title texte-danger">Réinitialiser l'application</div></div></a></li>
               </ul></div>
               <input type="file" id="input-import" accept="application/json,.json" hidden>
               <p class="pied-liste">Tout est enregistré automatiquement sur cet appareil. Exporte régulièrement pour garder une sauvegarde ou changer de téléphone.</p>
@@ -318,7 +333,13 @@
               </ul></div>
               <p class="pied-liste">⚕️ Ces informations ne remplacent pas l’avis d’un professionnel de santé. Les calories et les charges proposées sont des estimations.</p>
 
-              <p class="pied-seul a-propos">Aliments : table Ciqual (ANSES) et <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base ouverte sous licence <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Exercices et images : Free Exercise DB (domaine public, Unlicense). Aliments par défaut halal.<br>Version 3.5.</p>
+              <p class="titre-groupe titre-danger">Zone de danger</p>
+              <div class="list list-strong inset list-dividers-ios liste-ios zone-danger"><ul>
+                <li><a class="item-content" role="button" tabindex="0" id="btn-reset"><div class="item-inner"><div class="item-title texte-danger"><b>Réinitialiser l'application</b></div></div></a></li>
+              </ul></div>
+              <p class="pied-liste">Efface TOUT sur ce téléphone (menus, produits, profil, poids, mensurations, photos, programmes, séances, badges, mascotte, réglages) et redémarre l’appli comme au premier jour. Ton compte en ligne n’est pas supprimé.</p>
+
+              <p class="pied-seul a-propos">Aliments : table Ciqual (ANSES) et <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base ouverte sous licence <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>. Exercices et images : Free Exercise DB (domaine public, Unlicense). Aliments par défaut halal.<br>Version <span class="version-texte"></span>.</p>
             </section>
   </div>
 
@@ -340,6 +361,7 @@
 
   <script src="vendor/framework7/framework7-bundle.min.js"></script>
   <!-- Données -->
+  <script src="js/dates.js"></script>
   <script src="js/aliments.js"></script>
   <script src="js/exercices-data.js"></script>
   <!-- Outils -->
@@ -367,5 +389,6 @@
   <script src="js/coach-ia.js"></script>
   <script src="js/ios.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/application.js"></script>
 </body>
 </html>

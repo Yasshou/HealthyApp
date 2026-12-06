@@ -69,6 +69,32 @@ function lireNombre(v) {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+/* ---------- Champs numériques (partout dans l'appli) ----------
+   Les champs de nombres sont des champs texte avec un clavier numérique
+   (inputmode="numeric" : chiffres seuls ; inputmode="decimal" : chiffres + virgule).
+   - On accepte la virgule ET le point (75,5 ou 75.5), lus par lireNombre().
+   - On retire tout caractère qui n'est pas un chiffre (ou un séparateur décimal).
+   - Toucher un champ qui contient déjà une valeur la sélectionne entièrement :
+     on tape directement la nouvelle valeur. */
+const CHAMP_NOMBRE = 'input[inputmode="numeric"], input[inputmode="decimal"]';
+document.addEventListener('input', (e) => {
+  const c = e.target;
+  if (!c.matches?.(CHAMP_NOMBRE) || c.type !== 'text') return;
+  const decimal = c.inputMode === 'decimal';
+  let v = c.value.replace(decimal ? /[^0-9.,]/g : /[^0-9]/g, '');
+  if (decimal) {
+    // Un seul séparateur décimal
+    const i = v.search(/[.,]/);
+    if (i >= 0) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/[.,]/g, '');
+  }
+  if (v !== c.value) c.value = v;
+}, true);   // phase de capture : nettoyé AVANT que les autres écouteurs lisent la valeur
+document.addEventListener('focusin', (e) => {
+  const c = e.target;
+  // setSelectionRange (plutôt que select()) : plus fiable sur iPhone
+  if (c.matches?.(CHAMP_NOMBRE) && c.value) setTimeout(() => { try { c.setSelectionRange(0, c.value.length); } catch { /* champ disparu */ } }, 10);
+});
+
 /** Retrouve un aliment (base intégrée ou Mes produits) à partir de son id */
 function trouverAliment(id) {
   if (!id) return null;
@@ -237,6 +263,7 @@ function nutritionModifiee() {
 }
 function ecrireMaintenant() {
   clearTimeout(minuteurSauvegarde);
+  if (window.__reinitialisation) return;     // réinitialisation en cours : surtout ne rien réécrire
   try { localStorage.setItem(CLE_STOCKAGE, JSON.stringify(etat)); }
   catch { toast('⚠️ Impossible d\'enregistrer : stockage du téléphone plein ?'); }
 }
@@ -256,7 +283,11 @@ function afficherChoixMenu() {
     </div>
     <div class="list list-strong inset list-dividers-ios liste-ios">
       <ul>
-        ${jour ? `<li class="item-content"><div class="item-inner"><div class="item-title">Aujourd’hui</div><div class="item-after date-jour">${esc(dateLongue)}</div></div></li>` : ''}
+        ${jour ? `<li class="item-content ligne-jour"><div class="item-inner">
+          <button type="button" class="btn-icone fleche-jour" data-action="jour-precedent" aria-label="Voir le jour précédent">‹</button>
+          <div class="item-title">Aujourd’hui <small class="date-jour">${esc(dateLongue)}</small></div>
+          <button type="button" class="btn-icone fleche-jour" disabled aria-label="Jour suivant (pas encore arrivé)">›</button>
+        </div></li>` : ''}
         <li><label class="item-content" for="select-menu"><div class="item-inner">
           <div class="item-title">${jour ? 'Partie du menu' : 'Menu type'}</div>
           <div class="item-after"><select id="select-menu" class="select-ligne">${options}</select></div>
@@ -469,6 +500,7 @@ function brancherMenu() {
     if (b.dataset.mode && b.dataset.mode !== modeNutrition) { modeNutrition = b.dataset.mode; afficherMenu(); }
     if (b.dataset.action === 'gerer') actionsMenu();
     if (b.dataset.action === 'historique') ouvrirHistorique();
+    if (b.dataset.action === 'jour-precedent') ouvrirHistorique(DateLocale.decalerJour(etat.jour?.date || aujourdhui(), -1));
   });
 
   $('#btn-csv-menu').addEventListener('click', exporterCSV);
@@ -514,7 +546,7 @@ async function editerLigne(cleSection, idLigne) {
   const pas = (cible, libelle, id, aria) => `
     <div class="pas-a-pas">
       <button type="button" data-delta="${cible === 'qte' ? -0.5 : -10}" data-cible="${cible}" aria-label="Moins ${libelle}">−</button>
-      <input id="${id}" type="number" inputmode="decimal" min="0" step="any" aria-label="${aria}" enterkeyhint="done">
+      <input id="${id}" type="text" inputmode="decimal" min="0" step="any" aria-label="${aria}" enterkeyhint="done">
       <button type="button" data-delta="${cible === 'qte' ? 0.5 : 10}" data-cible="${cible}" aria-label="Plus ${libelle}">+</button>
     </div>`;
   const promesse = ouvrirModale(`
@@ -619,9 +651,12 @@ async function actionsMenu() {
 
 /* ---------- 4 bis. Historique des journées ---------- */
 
-/** Fenêtre « Historique » : liste des jours, puis détail d'un jour */
-async function ouvrirHistorique() {
-  const auj = aujourdhui();
+/**
+ * Fenêtre « Historique » : liste des jours, puis détail d'un jour.
+ * dateInitiale (AAAA-MM-JJ, facultatif) : ouvre directement le jour noté le plus proche AVANT ou À cette date.
+ */
+async function ouvrirHistorique(dateInitiale) {
+  const auj = etat.jour?.date || aujourdhui();   // la journée en cours (pas encore dans l'historique)
   const jours = () => [
     { ...instantaneJour(etat.jour), enCours: true, valide: !!Recompenses.journee() },
     ...Base.liste('journal').filter((j) => j.date !== auj).sort((a, b) => b.date.localeCompare(a.date))
@@ -656,7 +691,17 @@ async function ouvrirHistorique() {
           <ul class="historique-aliments">${lignes.map((l) => `<li><span>${esc(l.nom)}${l.marque ? ` <small>${esc(l.marque)}</small>` : ''}</span><span>${fmt(l.grammes, 0)} g · ${fmt(l.kcal, 0)} kcal</span></li>`).join('')}</ul>`;
       }).join('') || '<p class="aide">Aucun aliment noté ce jour-là.</p>'
       : '<p class="aide">Journée notée avant la version 2.5 : seuls les totaux ont été enregistrés, pas le détail des aliments.</p>';
-    return `<button class="btn btn-lien" data-retour>← Retour</button>
+    // Flèches ‹ › : jour noté précédent / suivant (la liste est triée du plus récent au plus ancien)
+    const liste = jours();
+    const i = liste.findIndex((x) => x.date === j.date);
+    const prec = liste[i + 1], suiv = liste[i - 1];
+    return `<div class="nav-jours">
+        <button class="btn btn-lien" data-retour>← Tous les jours</button>
+        <span>
+          <button class="btn-icone fleche-jour" ${prec ? `data-jour="${esc(prec.date)}"` : 'disabled'} aria-label="Jour précédent">‹</button>
+          <button class="btn-icone fleche-jour" ${suiv ? `data-jour="${esc(suiv.date)}"` : 'disabled'} aria-label="Jour suivant">›</button>
+        </span>
+      </div>
       <h2>${j.enCours ? 'Aujourd’hui' : esc(dateLongue(j.date))} ${j.valide !== false ? '✅' : ''}</h2>
       ${j.menu ? `<p class="aide">Partie du menu « ${esc(j.menu)} »</p>` : ''}
       <div class="total-chiffres">${htmlChiffres({ kcal: j.kcal, p: j.p, l: j.l, g: j.g })}</div>
@@ -668,7 +713,13 @@ async function ouvrirHistorique() {
       </div>`;
   };
 
-  const promesse = ouvrirModale(`<div id="historique">${htmlListe()}</div>`, 'modale-pleine');
+  // Ouverture directe d'un jour (flèche ‹ en haut de l'écran Nutrition)
+  let depart = null;
+  if (dateInitiale) {
+    depart = jours().find((j) => !j.enCours && j.date <= dateInitiale);
+    if (!depart) toast('Pas encore de jour précédent dans l’historique');
+  }
+  const promesse = ouvrirModale(`<div id="historique">${depart ? htmlDetail(depart) : htmlListe()}</div>`, 'modale-pleine');
   const zone = $('#historique');
   zone.addEventListener('click', async (e) => {
     const jourBtn = e.target.closest('[data-jour]');
@@ -978,7 +1029,7 @@ async function ouvrirFiche(p) {
   const champ = (nom, label, valeur, attrs = '') =>
     `<label>${label}<input name="${nom}" value="${valeur ?? ''}" ${attrs}></label>`;
   const num = (nom, label, valeur, requis = false) =>
-    champ(nom, label, valeur, `type="number" inputmode="decimal" min="0" step="any" ${requis ? 'required' : ''}`);
+    champ(nom, label, valeur, `type="text" inputmode="decimal" min="0" step="any" ${requis ? 'required' : ''}`);
 
   const promesse = ouvrirModale(`
     <form class="fiche" id="form-fiche" novalidate>
@@ -1121,7 +1172,7 @@ function telecharger(nomFichier, contenu, type) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-const dateDuJour = () => new Date().toISOString().slice(0, 10);
+const dateDuJour = () => aujourdhui();   // date LOCALE (jamais toISOString, qui donne l'heure de Londres)
 
 /** CSV lisible par Excel en français : séparateur « ; », virgule décimale, BOM UTF-8 */
 function exporterCSV() {
@@ -1213,12 +1264,8 @@ function brancherReglages() {
 
   $('#btn-export-csv').addEventListener('click', exporterCSV);
 
-  $('#btn-reset').addEventListener('click', async () => {
-    const ok = await confirmer('Tout réinitialiser ?',
-      'Tes menus, produits, objectifs, profil, pesées, programmes et séances seront effacés. Pense à exporter tes données avant. Action définitive.', 'Tout effacer');
-    if (!ok) return;
-    await effacerTout();
-  });
+  // Zone de danger : export proposé, taper EFFACER, données en ligne ? (js/application.js)
+  $('#btn-reset').addEventListener('click', () => Application.reinitialiser());
   $('#btn-supprimer-compte').addEventListener('click', supprimerMonCompte);
 
   // Bouton « Installer » (Android / Chrome ordinateur)
@@ -1419,21 +1466,10 @@ async function ouvrirConfidentialite() {
 }
 
 /** Efface toutes les données de ce téléphone puis relance l'app */
+/** Efface TOUTES les données de ce téléphone et redémarre comme au premier lancement */
 async function effacerTout() {
-  if (Sync.connecte()) await Sync.deconnecter();
-  localStorage.removeItem(CLE_STOCKAGE);
-  localStorage.removeItem(CLE_MAJ_NUTRITION);
-  localStorage.removeItem('mpr_cache_off');
-  localStorage.removeItem(Profil.CLE_PHOTO);
-  await Natif.enregistrerRappels({ seance: false });   // app iPhone : plus de rappel de séance programmé
-  await Natif.annulerFinRepos();
-  localStorage.removeItem('mpr_rappels');      // rappels de séance (app iPhone)
-  localStorage.removeItem('mpr_sante');        // liaison Apple Santé (app iPhone)
-  etat = etatInitial();
-  ecrireMaintenant();
-  Muscu.oublierSeance();
-  await Base.toutEffacer();
-  location.reload();
+  if (Sync.connecte()) { try { await Sync.deconnecter(); } catch { /* hors ligne */ } }
+  await Application.toutEffacerLocal();
 }
 
 /** « Supprimer mon compte » (obligatoire pour l'App Store quand on peut créer un compte) */
@@ -1548,7 +1584,14 @@ async function demarrer() {
   window.addEventListener('offline', majHorsLigne);
   // Sauvegarde immédiate quand on quitte / met l'app en arrière-plan
   document.addEventListener('visibilitychange', () => { if (document.hidden) ecrireMaintenant(); else if (verifierJour()) rafraichirApresSync(); });
-  // Passage de minuit pendant que l'app est ouverte : nouvelle journée
+  // Passage de minuit pendant que l'app est ouverte : nouvelle journée À 00:00:00 pile
+  // (minuteur réglé sur le prochain minuit, + une vérification chaque minute au cas où
+  // le téléphone aurait mis l'app en pause).
+  const programmerMinuit = () => {
+    clearTimeout(programmerMinuit.id);
+    programmerMinuit.id = setTimeout(() => { if (verifierJour()) rafraichirApresSync(); programmerMinuit(); }, DateLocale.prochainMinuit() - Date.now() + 20);
+  };
+  programmerMinuit();
   setInterval(() => { if (verifierJour()) rafraichirApresSync(); }, 60e3);
   majHorsLigne();
   toutAfficher();

@@ -187,7 +187,7 @@ const MuscuOutils = (() => {
     return programmes().find((p) => p.id === id) || null;
   }
   /** Jour de la semaine 1 = lundi … 7 = dimanche */
-  const jourSemaine = (d = new Date()) => ((d.getDay() + 6) % 7) + 1;
+  const jourSemaine = (d = new Date()) => DateLocale.jourSemaine(d);   // 1 = lundi … 7 = dimanche
 
   /** Séance prévue aujourd'hui (ou la suivante en mode rotation) */
   function seanceDuJour() {

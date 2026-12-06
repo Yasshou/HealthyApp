@@ -166,6 +166,15 @@ const Sync = (() => {
     afficherReglages();
   }
 
+  /**
+   * Efface TOUTES mes données en ligne (le compte reste) — utilisé par
+   * « Réinitialiser l'application » quand on répond « Oui » à « Effacer aussi les données en ligne ? ».
+   * La sécurité du serveur (RLS) limite la suppression à MES lignes uniquement.
+   */
+  async function effacerDonneesEnLigne() {
+    await appel('/rest/v1/docs?id=not.is.null', { methode: 'DELETE' });
+  }
+
   /* =================================================================
      3. SUIVI DES MODIFICATIONS LOCALES
      ================================================================= */
@@ -450,5 +459,5 @@ const Sync = (() => {
     if (session) { statut = navigator.onLine ? (st.attente.length ? 'attente' : 'synchro') : 'hors-ligne'; majIndicateur(); synchroniser(); }
   }
 
-  return { init, synchroniser, marquer, connecte, deconnecter, supprimerCompte, afficherReglages, brancherReglages, premiereConnexion, configure, appelFonction, statut: () => statut };
+  return { init, synchroniser, marquer, connecte, deconnecter, supprimerCompte, effacerDonneesEnLigne, afficherReglages, brancherReglages, premiereConnexion, configure, appelFonction, statut: () => statut };
 })();

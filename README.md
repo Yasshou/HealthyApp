@@ -11,6 +11,8 @@ Application web (PWA) **Nutrition + Musculation**, en français, qui marche sur 
 | `index.html` | La page de l'application |
 | `css/styles.css` | Le design (couleurs en haut du fichier, mode clair et sombre) |
 | `js/aliments.js` | **La base d'aliments** et le menu « Jour type » : ajoutez vos aliments ici |
+| `js/dates.js` | Dates LOCALES : « aujourd'hui », début/fin de jour, semaine du lundi 00:00 au dimanche 23:59:59 (utilisé partout) |
+| `js/application.js` | Numéro de version, « Rechercher les mises à jour », « Quoi de neuf ? », réinitialisation complète (Zone de danger), écran de bienvenue |
 | `js/app.js` | La logique nutrition : tableau, calculs, menus, sauvegarde, export, navigation, feuille Profil, « Supprimer mon compte » |
 | `js/off.js` | La connexion à Open Food Facts (code-barres et recherche) |
 | `js/scanner.js` | Le scan de code-barres avec la caméra |
@@ -23,7 +25,8 @@ Application web (PWA) **Nutrition + Musculation**, en français, qui marche sur 
 | `js/progres.js` | L'écran Progrès (look iOS) : régularité, calendrier, historique (glisser pour supprimer), détail et modification d'une séance, graphiques, records, export CSV |
 | `js/carte-muscles.js` | La carte des muscles (fatigue et volume de la semaine) |
 | `js/fatigue.js` | Le calcul de la fatigue des muscles (en %) |
-| `js/fatigue-reglages.js` | Les réglages de ce calcul (durées de récupération…), modifiables |
+| `js/fatigue-reglages.js` | Tous les nombres du calcul de fatigue, avec leur source scientifique (⚠️ ESTIMATION quand aucune étude ne donne le chiffre), modifiables |
+| `RECHERCHE_FATIGUE.md` | Résumé des études utilisées pour la fatigue musculaire (auteurs, année, revue, lien DOI/PubMed, ce que j'en retiens) |
 | `demo-styles.html` | Page de démonstration des 5 styles (hors app) |
 | `css/themes.css` | **Les couleurs** (fonds iOS clair / noir, couleur d'accent au choix), modifiables |
 | `css/ios.css` | L'habillage iOS : barre d'onglets flottante en capsule (effet verre), bouton rond de profil, tailles de texte d'Apple, cartes, boutons, contrôles segmentés, feuilles qui glissent du bas, listes groupées, menu de l'appui long, écrans Progrès et Profil |

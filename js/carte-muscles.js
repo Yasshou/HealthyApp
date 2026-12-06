@@ -22,8 +22,7 @@ const CarteMuscles = (() => {
 
   /** Lundi 0 h de la semaine en cours */
   function debutSemaine(d = new Date()) {
-    const l = new Date(d); l.setHours(0, 0, 0, 0);
-    l.setDate(l.getDate() - ((l.getDay() + 6) % 7));
+    const l = new Date(DateLocale.debutSemaine(d));   // lundi 00:00 (js/dates.js)
     return +l;
   }
 
@@ -124,6 +123,8 @@ const CarteMuscles = (() => {
         <div><b>${nb(semaine)}</b><small>séries cette semaine<br>(repère ${FOURCHETTE.min}–${FOURCHETTE.max})</small></div>
         <div><b>${f.pourcent} %</b><small>de fatigue<br>${Fatigue.textePret(f.pretA)}</small></div>
       </div>
+      <p class="aide centre">${f.derniere ? `Dernière série : ${esc(Fatigue.texteDerniere(f.derniere))} · ` : ''}${esc(Fatigue.textePret(f.pretA))}<br>${esc(Fatigue.MENTION)}
+        <button type="button" class="btn-lien-texte" data-valeur="calcul:">Comment c’est calculé ?</button></p>
       <h3>🗓️ Dernière séance</h3>
       ${derniere ? `<p><b>${esc(derniere.nom)}</b> · ${new Date(derniere.debut).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <ul class="historique-exo">${exosDerniere.map((ex) => `<li><span>${esc(Muscu.nomExo(ex.exId))}</span><span>${M.seriesTravail(ex).map((s) => esc(M.texteSerie(s, M.exo(ex.exId)?.type))).join(' · ')}</span></li>`).join('')}</ul>`
@@ -137,6 +138,7 @@ const CarteMuscles = (() => {
 
     if (!choix) return;
     const [action, id] = choix.split(':');
+    if (action === 'calcul') { Fatigue.ouvrirExplications(); return; }
     if (action === 'fiche') { await Muscu.fiche(id); return; }
     if (action === 'ajouter') {
       if (Muscu.seanceEnCours()) { Muscu.ajouterExerciceSeance(id); Muscu.ouvrirSeance(); return; }

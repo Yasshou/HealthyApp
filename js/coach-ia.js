@@ -50,7 +50,7 @@ const CoachIA = (() => {
     const prog = M.programmeActif();
     const nomExo = (id) => M.exo(id)?.nom || id;
     const seances = M.seances().slice(0, 5).map((s) => ({
-      date: new Date(s.debut).toISOString().slice(0, 10),
+      date: aujourdhui(new Date(s.debut)),
       seance: s.nom,
       exercices: (s.exercices || []).map((x) => {
         const type = M.exo(x.exId)?.type;
@@ -59,7 +59,7 @@ const CoachIA = (() => {
     }));
     const se = Recompenses.semaines();
     return JSON.stringify({
-      date: new Date().toISOString().slice(0, 10),
+      date: aujourdhui(),
       profil: { sexe: p.sexe === 'f' ? 'femme' : 'homme', age: p.age, tailleCm: p.taille, poidsKg: Math.round(poidsRecent * 10) / 10, activite: p.activite, objectif: p.objectif, rythmeKgParSemaine: p.rythme },
       objectifsNutrition: { kcal: etat.objectifs.kcal, proteinesG: etat.objectifs.p, lipidesG: etat.objectifs.l, glucidesG: etat.objectifs.g },
       programmeActif: prog ? {

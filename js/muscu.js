@@ -320,7 +320,7 @@ const Muscu = (() => {
           <label>Muscle principal<select name="muscle">${options(MUSCLES, x.muscle)}</select></label>
           <label>Matériel<select name="materiel">${options(MATERIELS, x.materiel)}</select></label>
           <label>Type<select name="type">${options(TYPES_EXO, x.type)}</select></label>
-          <label>Pas de charge (kg)<input name="pas" type="number" inputmode="decimal" step="any" min="0" value="${x.pas ?? ''}" placeholder="auto"></label>
+          <label>Pas de charge (kg)<input name="pas" type="text" inputmode="decimal" step="any" min="0" value="${x.pas ?? ''}" placeholder="auto"></label>
         </div>
         <fieldset><legend>Muscles secondaires</legend><div class="puces puces-multi">
           ${Object.entries(MUSCLES).map(([k, n]) => `<label class="puce"><input type="checkbox" name="sec" value="${k}" ${x.secondaires.includes(k) ? 'checked' : ''}>${n}</label>`).join('')}
@@ -421,7 +421,7 @@ const Muscu = (() => {
         <li class="item-content"><div class="item-inner"><div class="item-title">Nom</div>
           <div class="item-after"><input id="prog-nom" class="input-ligne" data-action="prog-nom" value="${esc(p.nom)}" maxlength="50" aria-label="Nom du programme"></div></div></li>
         ${p.mode === 'rotation' ? `<li class="item-content"><div class="item-inner"><div class="item-title">Séances par semaine</div>
-          <div class="item-after"><input type="number" inputmode="numeric" min="1" max="14" class="input-ligne input-court" data-action="prog-freq" value="${p.joursParSemaine || p.seances.length}" aria-label="Séances prévues par semaine"></div></div></li>` : ''}
+          <div class="item-after"><input type="text" inputmode="numeric" min="1" max="14" class="input-ligne input-court" data-action="prog-freq" value="${p.joursParSemaine || p.seances.length}" aria-label="Séances prévues par semaine"></div></div></li>` : ''}
         ${bascule('data-action="prog-actif"', 'Programme actif', actif, actif ? 'disabled' : '')}`)}
       <p class="pied-liste">${actif ? 'Ce programme donne ta séance du jour.' : 'Active-le pour qu’il donne ta séance du jour.'}</p>
       <p class="titre-groupe">Organisation</p>
@@ -484,9 +484,9 @@ const Muscu = (() => {
           <button type="submit" class="btn-barre gras">OK</button>
         </div>
         ${listeIOS(`
-          ${champ('Séries', `<div class="pas-a-pas"><button type="button" data-pas="-1" aria-label="Une série de moins">−</button><input name="series" type="number" inputmode="numeric" min="1" max="20" value="${x.series}" aria-label="Séries"><button type="button" data-pas="1" aria-label="Une série de plus">+</button></div>`)}
+          ${champ('Séries', `<div class="pas-a-pas"><button type="button" data-pas="-1" aria-label="Une série de moins">−</button><input name="series" type="text" inputmode="numeric" min="1" max="20" value="${x.series}" aria-label="Séries"><button type="button" data-pas="1" aria-label="Une série de plus">+</button></div>`)}
           ${champ('Reps visées', `<input class="input-ligne input-court" name="reps" type="text" inputmode="text" value="${esc(x.reps)}" placeholder="8-12" maxlength="9" aria-label="Reps visées">`)}
-          ${champ('Poids visé', `<input class="input-ligne input-court" name="poids" type="number" inputmode="decimal" step="any" min="0" value="${x.poids ?? ''}" placeholder="—" aria-label="Poids visé en kg"><span class="unite">kg</span>`)}
+          ${champ('Poids visé', `<input class="input-ligne input-court" name="poids" type="text" inputmode="decimal" step="any" min="0" value="${x.poids ?? ''}" placeholder="—" aria-label="Poids visé en kg"><span class="unite">kg</span>`)}
           ${champ('Repos', `<select name="repos" class="select-ligne" aria-label="Repos entre les séries">${valeursRepos(x.repos).map((r) => `<option value="${r}" ${r === x.repos ? 'selected' : ''}>${fmtRepos(r)}</option>`).join('')}</select>`)}
           ${champ('Note', `<input class="input-ligne" name="note" type="text" value="${esc(x.note || '')}" maxlength="80" placeholder="prise serrée…" aria-label="Note">`)}`)}
         ${listeIOS(options)}
@@ -738,7 +738,7 @@ const Muscu = (() => {
         <div class="serie ${s.fait ? 'faite' : ''} type-${s.type}" data-i="${i}">
           <button type="button" class="serie-num" data-action="serie-menu" aria-label="Série ${libelle}, modifier">${libelle}${s.rpe ? `<small>@${fmt(s.rpe)}</small>` : ''}</button>
           <span class="serie-prec">${esc(s.type === 'E' ? 'échauff.' : s.prec || '—')}</span>
-          ${cols.map(([champ]) => `<input type="number" inputmode="decimal" step="any" min="0" data-champ="${champ}" value="${s[champ] ?? ''}" aria-label="${champ}" class="${s.suggere && !s.fait ? 'suggere' : ''}">`).join('')}
+          ${cols.map(([champ]) => `<input type="text" inputmode="decimal" step="any" min="0" data-champ="${champ}" value="${s[champ] ?? ''}" aria-label="${champ}" class="${s.suggere && !s.fait ? 'suggere' : ''}">`).join('')}
           <button type="button" class="serie-ok" data-action="cocher" aria-label="Valider la série" aria-pressed="${s.fait}">${icone('coche')}</button>
           ${e?.materiel === 'barre' && e.type === 'poids' ? `<div class="serie-disques">${htmlDisques(s.kg)}</div>` : ''}
         </div>
@@ -847,6 +847,8 @@ const Muscu = (() => {
         const [c1, c2] = colonnes(e?.type).map((c) => c[0]);
         if (!s.fait && (s[c2] === '' || s[c2] === null) && (s[c1] === '' || s[c1] === null)) { toast('Indique d\'abord ta performance'); return; }
         s.fait = !s.fait;
+        // Heure exacte de la série (sert au calcul de la fatigue musculaire)
+        if (s.fait) s.t = Date.now(); else delete s.t;
         s.suggere = false;
         elS.querySelectorAll('input.suggere').forEach((x) => x.classList.remove('suggere'));
         sauverEnCours();

@@ -26,11 +26,15 @@ const Profil = (() => {
   ];
   const KCAL_PAR_KG = 7700;
   const PROFIL_DEFAUT = {
-    id: 'moi', prenom: '', sexe: 'h', age: 25, taille: 175, poids: 75,
+    // Champs obligatoires (sexe, âge, taille, poids) VIDES au départ : rien n'est inventé.
+    id: 'moi', prenom: '', sexe: null, age: null, taille: null, poids: null, niveau: null,
     activite: 'actif', objectif: 'maintien', rythme: 0, protParKg: 2.0, lipParKg: 0.9
   };
 
   /* ---------- Calculs (fonctions pures, faciles à tester) ---------- */
+
+  /** Le profil a-t-il tout ce qu'il faut pour calculer les besoins ? */
+  const complet = (p) => !!(p.sexe && p.age > 0 && p.taille > 0 && p.poids > 0);
 
   function metabolismeBase({ sexe, poids, taille, age }) {
     return 10 * poids + 6.25 * taille - 5 * age + (sexe === 'f' ? -161 : 5);
@@ -80,8 +84,8 @@ const Profil = (() => {
   /** Moyenne des pesées des 7 derniers jours (ou null) */
   function moyenne7j(liste = pesees(), jusquA = new Date()) {
     const fin = new Date(jusquA); fin.setHours(23, 59, 59, 999);
-    const debut = fin - 7 * 86400e3;
-    const dans = liste.filter((x) => { const t = +new Date(x.date + 'T12:00'); return t > debut && t <= fin; });
+    const debut = new Date(fin); debut.setDate(debut.getDate() - 7);   // setDate : sûr au changement d'heure
+    const dans = liste.filter((x) => { const t = +new Date(x.date + 'T12:00'); return t > +debut && t <= +fin; });
     return dans.length ? dans.reduce((s, x) => s + x.kg, 0) / dans.length : null;
   }
 
@@ -91,12 +95,15 @@ const Profil = (() => {
     const p = lire();
     const f = $('#form-profil');
     f.elements.prenom.value = p.prenom || '';
-    f.elements.age.value = p.age;
-    f.elements.taille.value = p.taille;
-    f.elements.poids.value = p.poids;
+    // Champ vide si pas encore rempli (l'exemple grisé « Ex. 25 » s'affiche alors)
+    const ecrire = (nom, v) => { const c = f.elements[nom]; if (document.activeElement !== c) c.value = v ? fmt(v) : ''; };
+    ecrire('age', p.age);
+    ecrire('taille', p.taille);
+    ecrire('poids', p.poids);
     f.elements.protParKg.value = p.protParKg;
     f.elements.lipParKg.value = p.lipParKg;
     $$('#profil-sexe button').forEach((b) => b.setAttribute('aria-checked', b.dataset.v === p.sexe));
+    $$('#profil-niveau button').forEach((b) => b.setAttribute('aria-checked', b.dataset.v === (p.niveau || 'intermediaire')));
     // Niveau d'activité : liste de choix iOS (coche à droite)
     $('#profil-activite').innerHTML = NIVEAUX.map((n) => `
       <li><button type="button" class="item-content choix-ligne" data-v="${n.cle}" role="radio" aria-checked="${n.cle === p.activite}">
@@ -206,7 +213,7 @@ const Profil = (() => {
     const el = $('#profil-entete');
     if (!el) return;
     const nom = p.prenom || 'Mon profil';
-    let sous = `${fmt(p.poids)} kg · ${p.taille} cm · ${p.age} ans`;
+    let sous = complet(p) ? `${fmt(p.poids)} kg · ${p.taille} cm · ${p.age} ans` : 'Profil à compléter';
     try { const n = Recompenses.niveau(); if (n?.niveau) sous = `Niveau ${n.niveau} · ${sous}`; } catch { /* récompenses pas prêtes */ }
     el.innerHTML = `<button type="button" class="avatar" data-photo-profil aria-label="Changer ma photo de profil">${htmlAvatar(p)}</button>
       <button type="button" class="lien-photo" data-photo-profil>${photo() ? 'Modifier la photo' : 'Ajouter une photo'}</button>
@@ -215,11 +222,20 @@ const Profil = (() => {
   }
 
   function afficherResultats(p) {
-    const r = calculer(p);
     $('#lbl-prot').textContent = `${fmt(p.protParKg)} g/kg`;
     $('#lbl-lip').textContent = `${fmt(p.lipParKg, 2)} g/kg`;
     // Remplissage coloré à gauche du curseur (comme sur iPhone)
     $$('#form-profil input[type="range"]').forEach((c) => c.style.setProperty('--p', `${((c.value - c.min) / (c.max - c.min)) * 100}%`));
+    // Tant que sexe, âge, taille et poids ne sont pas remplis : aucun calcul
+    const btn = $('#btn-appliquer-objectifs');
+    if (!complet(p)) {
+      const manque = [!p.sexe && 'sexe', !(p.age > 0) && 'âge', !(p.taille > 0) && 'taille', !(p.poids > 0) && 'poids'].filter(Boolean);
+      $('#resultats-profil').innerHTML = `<p class="profil-incomplet"><b>Complète ton profil pour calculer tes besoins</b><br><small>Il manque : ${manque.join(', ')}.</small></p>`;
+      if (btn) btn.disabled = true;
+      return;
+    }
+    if (btn) btn.disabled = false;
+    const r = calculer(p);
     $('#resultats-profil').innerHTML = `
       <div class="resultat-gros"><b data-n="${r.cible}">${fmt(r.cible, 0)}</b><span>kcal / jour</span></div>
       <div class="total-chiffres">
@@ -284,6 +300,7 @@ const Profil = (() => {
       for (const k of ['age', 'taille', 'poids', 'protParKg', 'lipParKg']) {
         const v = lireNombre(f.elements[k].value);
         if (v !== null && v > 0) p[k] = v;
+        else if (['age', 'taille', 'poids'].includes(k)) p[k] = null;   // champ vidé : on n'invente pas de valeur
       }
       enregistrer(p);
       afficherResultats(p);
@@ -311,6 +328,7 @@ const Profil = (() => {
     });
 
     $('#btn-appliquer-objectifs').addEventListener('click', async () => {
+      if (!complet(lire())) { toast('Complète d’abord ton profil'); return; }
       const r = calculer(lire());
       const ok = await confirmer('Appliquer à mes objectifs nutrition ?',
         `Tes objectifs deviendront : <b>${fmt(r.cible, 0)} kcal</b>, ${r.p} g de protéines, ${r.l} g de lipides, ${r.g} g de glucides. Tu pourras toujours les modifier à la main dans Nutrition.`, 'Appliquer', false);
@@ -396,11 +414,7 @@ const Profil = (() => {
     });
   }
 
-  return { brancher, afficher, majBoutonsProfil, CLE_PHOTO, calculer, metabolismeBase, lire, pesees, moyenne7j, NIVEAUX };
+  return { brancher, afficher, majBoutonsProfil, CLE_PHOTO, calculer, metabolismeBase, lire, complet, pesees, moyenne7j, NIVEAUX };
 })();
 
-/** Date du jour au format AAAA-MM-JJ (heure locale) */
-function aujourdhui(d = new Date()) {
-  const z = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
-}
+/* aujourdhui() est maintenant dans js/dates.js (DateLocale) */

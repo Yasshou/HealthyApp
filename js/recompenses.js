@@ -72,8 +72,7 @@ const Recompenses = (() => {
 
   /** Lundi 0 h de la semaine d'une date */
   function lundi(t = Date.now()) {
-    const d = new Date(t); d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const d = new Date(DateLocale.debutSemaine(t));   // lundi 00:00 (js/dates.js)
     return d;
   }
   /** Mois d'une semaine = mois de son jeudi (une semaine à cheval compte pour le mois qui en a le plus de jours) */
@@ -288,7 +287,7 @@ const Recompenses = (() => {
           <div class="item-after"><input id="nom-mascotte" class="input-ligne" maxlength="20" value="${esc(r.nomMascotte)}" autocomplete="off" aria-label="Nom de la mascotte"></div></div></li>
         ${IOS.bascule('data-reglage="actif"', 'Coach activé', r.actif)}
         ${IOS.bascule('data-reglage="recompenses"', 'Série de semaines et badges', r.recompenses)}
-        ${M.programmeActif() ? '' : IOS.info('Séances visées par semaine', `<input type="number" class="input-ligne input-court" inputmode="numeric" min="1" max="7" id="objectif-semaine" value="${r.objectifSemaine}" aria-label="Séances visées par semaine">`)}
+        ${M.programmeActif() ? '' : IOS.info('Séances visées par semaine', `<input type="text" class="input-ligne input-court" inputmode="numeric" min="1" max="7" id="objectif-semaine" value="${r.objectifSemaine}" aria-label="Séances visées par semaine">`)}
         ${IOS.rangee('voir-badges', 'Mes badges et niveaux', { attr: 'data-action', media: `<span class="pastille-icone">${IOS.icone('trophee')}</span>`, apres: `Niveau ${n}` })}`)}
       ${r.actif ? `
         <p class="titre-groupe">Présence du coach</p>

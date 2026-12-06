@@ -707,8 +707,11 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
   position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: 0;
   border-radius: 999px; pointer-events: none;
   background: rgba(0, 0, 0, .075);
-  transition: transform .55s var(--ressort), width .55s var(--ressort);
+  /* Rapide (≈ 200 ms) avec un petit ressort court, sans rebond lent */
+  transition: transform .2s cubic-bezier(.3, 1.25, .5, 1), width .2s cubic-bezier(.3, 1.25, .5, 1);
 }
+/* Pas de délai de 300 ms au toucher (double-tap zoom désactivé) */
+html, body, a, button, input, select, textarea, label, .tab-link { touch-action: manipulation; }
 [data-mode="sombre"] .tabbar-pastille { background: rgba(255, 255, 255, .13); }
 .tabbar-pastille.sans-anim { transition: none; }
 
@@ -782,3 +785,44 @@ html.app-native .seulement-web { display: none !important; }
 .page-legale h2 { font-size: 1.05rem; margin: 1.2em 0 .4em; }
 .page-legale p, .page-legale li { color: var(--texte-2, inherit); }
 .page-legale ul { padding-left: 1.2em; }
+
+/* =====================================================================
+   v3.6 — champs vides, flèches des jours, fatigue, réglages
+   ===================================================================== */
+/* Exemple grisé dans les champs vides (« Ex. 25 ») */
+input::placeholder { color: var(--texte-doux); opacity: .55; }
+.unite { color: var(--texte-doux); margin-left: 4px; }
+.profil-incomplet { text-align: center; margin: 8px 0; }
+.profil-incomplet small { color: var(--texte-doux); }
+
+/* Flèches ‹ › pour changer de jour (Nutrition et historique) */
+.ligne-jour .item-inner { gap: 8px; }
+.ligne-jour .item-title { flex: 1; text-align: center; }
+.ligne-jour .date-jour { display: block; color: var(--texte-doux); font-size: .8rem; }
+.fleche-jour { width: 36px; height: 36px; border-radius: 50%; font-size: 1.5rem; line-height: 1; color: var(--accent-fort); background: var(--accent-doux); }
+.fleche-jour:disabled { opacity: .3; }
+.nav-jours { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nav-jours > span { display: inline-flex; gap: 8px; }
+
+/* Fatigue : mention, lien « Comment c'est calculé ? », questionnaire courbatures */
+.btn-lien-texte { background: none; border: 0; padding: 0; color: var(--accent-fort); font: inherit; text-decoration: underline; cursor: pointer; }
+.mention-fatigue { margin-top: 10px; }
+.question-courbatures { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--accent-doux); display: grid; gap: 8px; }
+.question-courbatures p { margin: 0; }
+.question-courbatures small { color: var(--texte-doux); }
+.aide.centre { text-align: center; }
+ul.sources li { margin-bottom: 6px; font-size: .85rem; }
+
+/* Réglages : zone de danger, bandeau de mise à jour, bienvenue */
+.titre-danger { color: var(--danger) !important; }
+.zone-danger { border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); border-radius: 12px; }
+.champ-effacer { width: 100%; text-align: center; font-size: 1.1rem; letter-spacing: .1em; padding: 10px; border: 1px solid var(--separateur, #ccc); border-radius: 10px; margin: 8px 0; }
+.bandeau-maj {
+  position: fixed; z-index: 13000; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 8px);
+  max-width: 460px; margin: 0 auto; display: flex; align-items: center; gap: 8px;
+  padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--carte); box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+  font-size: .9rem;
+}
+.bandeau-maj span { flex: 1; }
+.bienvenue { text-align: center; }
+.bienvenue-icone { font-size: 3rem; }

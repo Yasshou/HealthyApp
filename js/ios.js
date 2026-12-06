@@ -45,15 +45,28 @@ const IOS = (() => {
     app.on('tabShow', (el) => {
       if (el?.dataset?.ecran) surOnglet(el.dataset.ecran);
       reduireBarre(false);
-      // Framework7 marque l'onglet actif un peu après cet événement : on attend un instant
-      setTimeout(() => placerPastille(true), 60);
+      // Framework7 marque l'onglet actif juste après cet événement : on attend l'image suivante
+      requestAnimationFrame(() => placerPastille(true));
     });
     brancherBarreOnglets();
-    // Appui sur l'onglet déjà ouvert : retour en haut, comme sur iPhone
-    $$('.tabbar .tab-link').forEach((lien) => lien.addEventListener('click', () => {
-      if (lien.classList.contains('tab-link-active')) hautDePage(true);
-      haptique('selection');
-    }));
+    // L'onglet change DÈS que le doigt touche l'écran (pointerdown), sans attendre
+    // qu'il se lève (click) : l'appli paraît beaucoup plus réactive.
+    // Appui sur l'onglet déjà ouvert : retour en haut, comme sur iPhone.
+    $$('.tabbar .tab-link').forEach((lien) => {
+      lien.addEventListener('pointerdown', (e) => {
+        if (e.button > 0) return;
+        lien.dataset.etaitActif = lien.classList.contains('tab-link-active');
+        if (lien.dataset.etaitActif === 'true') return;
+        placerPastille(true, lien);
+        haptique('selection');
+        app.tab.show(lien.getAttribute('href'));
+      });
+      lien.addEventListener('click', () => {
+        if (lien.dataset.etaitActif === 'true') hautDePage(true);
+        else if (lien.dataset.etaitActif === undefined) haptique('selection');   // clavier / lecteur d'écran
+        delete lien.dataset.etaitActif;
+      });
+    });
     return app;
   }
 

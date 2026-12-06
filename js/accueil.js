@@ -147,6 +147,11 @@ const Accueil = (() => {
   /* ---------- Événements ---------- */
 
   function brancher() {
+    // La fatigue baisse en continu : la carte est recalculée chaque minute tant qu'elle est visible
+    setInterval(() => {
+      const c = $('#accueil-contenu .carte-fatigue');
+      if (c && !document.hidden && c.offsetParent !== null) afficherFatigue();
+    }, 60e3);
     const zone = $('#accueil-contenu');
     zone.addEventListener('click', (ev) => {
       // Muscle touché sur la carte de fatigue
@@ -158,6 +163,12 @@ const Accueil = (() => {
       if (!b || b.tagName === 'SELECT') return;
       const a = b.dataset.action;
       if (a === 'ouvrir-nutrition') { modeNutrition = 'jour'; allerA('ecran-menu'); }
+      if (a === 'fatigue-calcul') { Fatigue.ouvrirExplications(); return; }
+      if (a === 'courbatures') {
+        const q = b.closest('[data-seance]');
+        if (q) Fatigue.repondreCourbatures(q.dataset.seance, b.dataset.r).then(() => { toast('Merci, c’est noté ✓'); afficherFatigue(); });
+        return;
+      }
       if (a === 'vue-corps') { if (b.dataset.v !== vueCorps) { vueCorps = b.dataset.v; IOS.haptique('selection'); afficherFatigue(); } return; }
       if (a === 'reprendre') Muscu.ouvrirSeance();
       if (a === 'demarrer-jour') { const sdj = MuscuOutils.seanceDuJour(); Muscu.demarrerSeance(sdj.programme, sdj.seance); }

@@ -273,7 +273,7 @@ const Coach = (() => {
 
     // a) Résumé de la semaine passée (une fois par semaine, en début de semaine)
     const lundiActuel = +Recompenses.lundi(maintenant);
-    const lundiPasse = lundiActuel - 7 * JOUR;
+    const lundiPasse = DateLocale.debutSemaine(lundiActuel - 12 * 3600e3);   // lundi précédent (sûr même au changement d'heure)
     const passee = liste.filter((s) => s.debut >= lundiPasse && s.debut < lundiActuel);
     if (passee.length && rc.memo.semaine !== lundiActuel) {
       const vol = passee.reduce((t, s) => t + (s.stats?.volume || 0), 0);
@@ -296,6 +296,21 @@ const Coach = (() => {
     if (sous >= 3 && ilYa('nutrition', 7)) {
       return { cle: 'nutrition', expression: 'motivante',
         texte: `Tu es sous ton objectif de protéines ${sous} jours sur ${notes.length}. Un skyr, des œufs ou un peu plus de poulet, et c'est réglé 😉` };
+    }
+
+    // c bis) Fatigue musculaire (avec parcimonie : au plus tous les 3 jours)
+    //   Si la séance prévue aujourd'hui vise un muscle encore très fatigué (≥ 60 %), on le dit doucement.
+    if (typeof Fatigue !== 'undefined' && ilYa('fatigue', 3)) {
+      const et = Fatigue.etat(maintenant);
+      const sdj = M.seanceDuJour();
+      const vises = new Set((sdj?.seance?.exercices || []).map((x) => M.exo(x.exId)?.muscle).filter(Boolean));
+      const fatigue = [...(vises.size ? vises : GROS_MUSCLES)].filter((m) => et[m]?.pourcent >= 60)
+        .sort((a, b) => et[b].pourcent - et[a].pourcent)[0];
+      if (fatigue) {
+        const bas = ['quadriceps', 'ischios', 'fessiers', 'mollets', 'adducteurs'].includes(fatigue);
+        return { cle: 'fatigue', expression: 'detendue',
+          texte: `Tes ${MUSCLES[fatigue].toLowerCase()} sont encore à ${et[fatigue].pourcent} %, préfère ${bas ? 'le haut du corps' : 'le bas du corps ou un autre groupe'} aujourd'hui (${Fatigue.textePret(et[fatigue].pretA, maintenant)}).` };
+      }
     }
 
     // d) Muscle négligé (si tu t'entraînes régulièrement) — Bavard, ou Normal une fois par semaine
